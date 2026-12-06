@@ -1630,7 +1630,7 @@ tags: []
     }
     searchHits.slice(0, 20).forEach((h, i) => {
       const d = el('div', 'sr-item');
-      d.innerHTML = `<div class="sr-path">${MD.esc(h.title)} · ${MD.esc(h.path)}</div>
+      d.innerHTML = `<div class="sr-path">${MD.esc(h.title)}${h.crumb ? ` · ${MD.esc(h.crumb)}` : ''}</div>
         <div class="sr-snip">${h.snippets.map((s) => MD.esc(s)).join('<br>').replace(new RegExp(MD.esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`)}</div>`;
       d.onclick = () => { openByPath(h.path); box.classList.add('hidden'); };
       box.appendChild(d);

@@ -303,7 +303,8 @@ public class DocumentService {
             String title = p.getTitle() == null ? p.getSlug() : p.getTitle();
             List<String> sn = snippets(body, needle);
             if (!sn.isEmpty() || title.toLowerCase().contains(needle)) {
-                hits.add(hit("projects/" + p.getSlug() + "/project.md", title, sn));
+                hits.add(hit("projects/" + p.getSlug() + "/project.md", title,
+                        "课题说明", sn));
             }
         }
         for (ExperimentVersion v : versionRepo.findAll()) {
@@ -313,7 +314,8 @@ public class DocumentService {
             String title = v.getTitle() == null ? v.getSlug() : v.getTitle();
             List<String> sn = snippets(body, needle);
             if (!sn.isEmpty() || title.toLowerCase().contains(needle)) {
-                hits.add(hit("projects/" + p.getSlug() + "/" + v.getSlug() + "/version.md", title, sn));
+                hits.add(hit("projects/" + p.getSlug() + "/" + v.getSlug() + "/version.md", title,
+                        p.getTitle() + " · 版本说明", sn));
             }
         }
         for (ExperimentBranch b : branchRepo.findAll()) {
@@ -328,16 +330,17 @@ public class DocumentService {
                 String path = b.getDocPath() != null && !b.getDocPath().isEmpty()
                         ? b.getDocPath()
                         : defaultBranchPath(p.getSlug(), v.getSlug(), b.getSlug());
-                hits.add(hit(path, title, sn));
+                hits.add(hit(path, title, p.getTitle() + " · " + v.getTitle(), sn));
             }
         }
         return hits;
     }
 
-    private static Map<String, Object> hit(String path, String title, List<String> snippets) {
+    private static Map<String, Object> hit(String path, String title, String crumb, List<String> snippets) {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("path", path);
         m.put("title", title);
+        m.put("crumb", crumb);
         m.put("snippets", snippets);
         return m;
     }
