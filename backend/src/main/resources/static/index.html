@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UIE 实验管理器</title>
+<link rel="stylesheet" href="/style.css?v=9">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
+</head>
+<body>
+
+<!-- ============================ 顶栏 ============================ -->
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">UIE</span>
+    <span class="brand-text">实验管理器</span>
+  </div>
+
+  <div class="search-box">
+    <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="searchInput" type="text" placeholder="搜索实验内容、创新点、指标…  ( Ctrl+K )" autocomplete="off">
+    <kbd>Ctrl K</kbd>
+    <div id="searchResults" class="search-results hidden"></div>
+  </div>
+
+  <div class="topbar-actions">
+    <button class="btn ghost" id="btnTimeline" title="所有版本的技术演进时间线">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h10M4 12h16M4 17h7"/><circle cx="17" cy="7" r="1.6"/><circle cx="13" cy="17" r="1.6"/></svg>
+      演进总览
+    </button>
+    <button class="btn ghost" id="btnCompare" title="并排对比同一版本下的两个分支">
+      <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>
+      分支对比
+    </button>
+    <button class="btn ghost" id="btnAI" title="DeepSeek 助手">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7z"/></svg>
+      AI 助手
+      <span class="dot-idle" id="aiDot"></span>
+    </button>
+    <button class="btn ghost icon-only" id="btnSettings" title="设置">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.1 5.1l2.1 2.1M16.8 16.8l2.1 2.1M18.9 5.1l-2.1 2.1M7.2 16.8l-2.1 2.1"/></svg>
+    </button>
+    <button class="btn ghost icon-only" id="btnTheme" title="切换主题">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<!-- ============================ 四级列 ============================ -->
+<main class="cascade" id="cascade">
+
+  <!-- L1 课题 -->
+  <section class="col col-1" id="col1">
+    <div class="col-head">
+      <h2><span class="step-no">1</span>课题</h2>
+      <button class="btn mini" id="btnNewProject" title="新建课题">＋</button>
+    </div>
+    <div class="col-body" id="listProjects"></div>
+    <div class="col-foot" id="footProjects"></div>
+  </section>
+
+  <!-- L2 版本 -->
+  <section class="col col-2 collapsed" id="col2">
+    <div class="col-head">
+      <h2><span class="step-no">2</span>版本</h2>
+      <button class="btn mini" id="btnNewVersion" title="新建版本">＋</button>
+    </div>
+    <div class="col-sub" id="subVersion"></div>
+    <div class="col-body" id="listVersions"></div>
+    <div class="col-foot" id="footVersions"></div>
+  </section>
+
+  <!-- L3 分支 -->
+  <section class="col col-3 collapsed" id="col3">
+    <div class="col-head">
+      <h2><span class="step-no">3</span>分支</h2>
+      <button class="btn mini" id="btnNewBranch" title="新建分支">＋</button>
+    </div>
+    <div class="col-sub" id="subBranch"></div>
+    <div class="col-body" id="listBranches"></div>
+    <div class="col-foot" id="footBranches"></div>
+  </section>
+
+  <!-- L4 文档 -->
+  <section class="doc-pane" id="docPane">
+    <div class="empty-state" id="emptyState">
+      <div class="empty-art">🧪</div>
+      <h3 id="emptyTitle">还没有课题</h3>
+      <p id="emptyDesc">新建一个课题开始记录你的实验。每个课题下可以有多个版本，每个版本下可以有多个并行分支。</p>
+      <div class="empty-actions" id="emptyActions">
+        <button class="btn primary" id="btnEmptyNewProject">＋ 新建课题</button>
+      </div>
+      <p class="empty-hint" id="emptyHint">内容以 Markdown 存于本地数据库（data/db），可直接在页面内编辑并保存。</p>
+    </div>
+
+    <div class="doc-view hidden" id="docView">
+      <div class="doc-head">
+        <div class="breadcrumb" id="breadcrumb"></div>
+        <div class="doc-meta" id="docMeta"></div>
+        <div class="doc-actions">
+          <button class="btn ghost sm" id="btnOutline" title="目录"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h13"/></svg>目录</button>
+          <button class="btn ghost sm" id="btnAIOnDoc" title="用 DeepSeek 整理这篇文档">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7z"/></svg>AI 整理
+          </button>
+          <button class="btn ghost sm" id="btnEdit" title="编辑 (E)">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/></svg>编辑
+          </button>
+          <button class="btn ghost sm danger" id="btnDelete" title="删除这篇文档">
+            <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="doc-body" id="docBody"></div>
+
+      <!-- 中转站：本分支的回合链 -->
+      <div class="hr-wrap" id="docRounds"></div>
+    </div>
+
+    <div class="editor-view hidden" id="editorView">
+      <div class="editor-bar">
+        <div class="editor-title" id="editorTitle">编辑</div>
+        <div class="editor-actions">
+          <span class="save-state" id="saveState"></span>
+          <input type="file" id="fileInput" accept="image/*" multiple hidden>
+          <button class="btn ghost sm" id="btnInsertImage" title="插入图片（也可直接粘贴或拖入）">
+            <svg class="ico" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="M21 16l-5-5-6 6-3-3-4 4"/></svg>图片
+          </button>
+          <button class="btn ghost sm" id="btnCancelEdit">取消</button>
+          <button class="btn primary sm" id="btnSave">保存 <kbd>Ctrl S</kbd></button>
+        </div>
+      </div>
+      <div class="editor-split">
+        <textarea id="editor" spellcheck="false" placeholder="在此撰写 Markdown…"></textarea>
+        <div class="preview" id="editorPreview"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 目录侧栏 -->
+  <aside class="outline-panel hidden" id="outlinePanel">
+    <div class="outline-head">文档目录<button class="btn mini" id="btnCloseOutline">×</button></div>
+    <div class="outline-list" id="outlineList"></div>
+  </aside>
+</main>
+
+<!-- ============================ 侧滑：AI ============================ -->
+<aside class="drawer hidden" id="aiDrawer">
+  <div class="drawer-head">
+    <div class="drawer-title">
+      <svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 10l-5.8 1.7L12 17l-2.2-5.3L4 10l5.8-1.7z"/></svg>
+      DeepSeek 助手
+      <span class="model-chip" id="aiModelChip">未配置</span>
+    </div>
+    <button class="btn ghost icon-only" id="btnCloseAI">×</button>
+  </div>
+
+  <div class="ai-tabs">
+    <button class="ai-tab active" data-tab="organize">整理本文档</button>
+    <button class="ai-tab" data-tab="explain">解释选中内容</button>
+    <button class="ai-tab" data-tab="diff">梳理分支差异</button>
+    <button class="ai-tab" data-tab="ask">自由提问</button>
+  </div>
+
+  <div class="ai-panel" id="aiPanel">
+    <div class="ai-hint" id="aiHint"></div>
+    <div class="ai-options" id="aiOptions"></div>
+    <div class="ai-actions">
+      <button class="btn primary" id="btnRunAI">开始</button>
+      <button class="btn ghost" id="btnStopAI" disabled>停止</button>
+      <label class="chk"><input type="checkbox" id="aiStream" checked> 流式输出</label>
+    </div>
+  </div>
+
+  <div class="ai-output-wrap">
+    <div class="ai-output-head">
+      <span>输出</span>
+      <div>
+        <button class="btn mini" id="btnCopyAI" title="复制">⧉</button>
+        <button class="btn mini" id="btnApplyAI" title="把输出插入到文档末尾">↳ 插入文档</button>
+      </div>
+    </div>
+    <div class="ai-output" id="aiOutput"><span class="muted">等待运行…</span></div>
+  </div>
+
+  <div class="ai-config">
+    <div class="row">
+      <label>模型</label>
+      <select id="selModel">
+        <option value="deepseek-flash">deepseek-flash</option>
+        <option value="deepseek-v4-pro">deepseek-v4-pro</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>思考</label>
+      <label class="chk" style="margin-left:0"><input type="checkbox" id="chkThinking" checked> 开启思考模式</label>
+      <select id="selEffort" style="flex:0 0 78px">
+        <option value="low">low</option>
+        <option value="high" selected>high</option>
+        <option value="max">max</option>
+      </select>
+    </div>
+    <div class="row">
+      <label>温度</label>
+      <input type="range" id="rngTemp" min="0" max="1.5" step="0.1" value="0.3">
+      <span id="tempVal">0.3</span>
+    </div>
+    <div class="row">
+      <label>状态</label>
+      <span id="aiStatus" class="muted">未连接</span>
+    </div>
+  </div>
+</aside>
+
+<!-- ============================ 弹窗 ============================ -->
+<div class="modal-mask hidden" id="modalMask">
+  <div class="modal" id="modal">
+    <div class="modal-head"><h3 id="modalTitle">标题</h3><button class="btn ghost icon-only" id="modalClose">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="/md.js?v=8"></script>
+<script src="/app.js?v=9"></script>
+<script src="/docrounds.js?v=1"></script>
+</body>
+</html>
