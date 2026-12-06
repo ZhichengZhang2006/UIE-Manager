@@ -1465,6 +1465,28 @@ tags: []
         col.querySelector('.body').innerHTML = '<span class="muted">加载失败</span>';
       }
     }
+
+    /* 两栏滚动联动：按滚动比例同步，避免长度不同时两栏错位。
+       指针在某一栏上时，另一栏跟随；这解决的是 BUG-04。 */
+    const bodies = [...grid.querySelectorAll('.compare-col .body')];
+    if (bodies.length > 1) {
+      let syncing = false;
+      bodies.forEach((src) => {
+        src.addEventListener('scroll', () => {
+          if (syncing) return;
+          syncing = true;
+          const ratio = src.scrollHeight > src.clientHeight
+            ? src.scrollTop / (src.scrollHeight - src.clientHeight)
+            : 0;
+          bodies.forEach((dst) => {
+            if (dst === src) return;
+            const room = dst.scrollHeight - dst.clientHeight;
+            if (room > 0) dst.scrollTop = ratio * room;
+          });
+          requestAnimationFrame(() => { syncing = false; });
+        }, { passive: true });
+      });
+    }
   }
 
   /* ------------------------------------------------------------ */
