@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="880" viewBox="0 0 660 880">
+<title>系统总体架构图</title>
+<rect x="0" y="0" width="660" height="880" fill="#ffffff"/>
+<path d="M 110 150 L 110 250" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="110.0,250.0 106.1,241.9 113.9,241.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 120 320 L 120 410" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="120.0,410.0 116.1,401.9 123.9,401.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 170 320 L 170 370 L 270 370 L 270 410" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="270.0,410.0 266.1,401.9 273.9,401.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 170 320 L 170 370 L 470 370 L 470 410" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="470.0,410.0 466.1,401.9 473.9,401.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 120 480 L 120 580" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="120.0,580.0 116.1,571.9 123.9,571.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 270 480 L 270 530 L 170 530 L 170 580" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="170.0,580.0 166.1,571.9 173.9,571.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 470 480 L 470 530 L 170 530 L 170 580" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="170.0,580.0 166.1,571.9 173.9,571.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 190 620 L 250 620" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="250.0,620.0 241.9,623.9 241.9,616.1" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 470 480 L 470 670 L 170 670 L 170 750" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="170.0,750.0 166.1,741.9 173.9,741.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<ellipse cx="105" cy="110" rx="65" ry="40" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="105.0" y="112.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">前端</text>
+<polygon points="62,250 168,250 190,285 168,320 62,320 40,285" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="115.0" y="287.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">REST 控制器</text>
+<rect x="40" y="410" width="150" height="70" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="115.0" y="447.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">文档服务</text>
+<rect x="250" y="410" width="150" height="70" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="325.0" y="447.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">实验服务</text>
+<rect x="450" y="410" width="150" height="70" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="525.0" y="447.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">中转站</text>
+<rect x="40" y="580" width="150" height="70" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="115.0" y="617.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">JPA 仓库</text>
+<path d="M 250 594 L 250 646 A 70 14 0 0 0 390 646 L 390 594 Z" fill="#ffffff" stroke="#333333" stroke-width="1"/><ellipse cx="320" cy="594" rx="70" ry="14" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="320.0" y="622.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">H2/MySQL</text>
+<rect x="40" y="750" width="150" height="70" fill="#ffffff" stroke="#333333" stroke-width="1" stroke-dasharray="6 5"/><text x="115.0" y="787.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">DeepSeek API</text>
+<text x="48.0" y="53.5" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#6b7280" text-anchor="start">表现层</text>
+<text x="48.0" y="233.5" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#6b7280" text-anchor="start">接口层</text>
+<text x="48.0" y="403.5" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#6b7280" text-anchor="start">服务层</text>
+<text x="48.0" y="573.5" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#6b7280" text-anchor="start">持久层</text>
+<text x="48.0" y="743.5" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#6b7280" text-anchor="start">外部系统</text>
+</svg>

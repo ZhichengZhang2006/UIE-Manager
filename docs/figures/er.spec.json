@@ -1,0 +1,117 @@
+{
+  "type": "er",
+  "spec": {
+    "entities": [
+      {
+        "fields": [
+          {
+            "key": "PK",
+            "name": "id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "slug",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "title",
+            "type": "VARCHAR(200)"
+          },
+          {
+            "name": "content",
+            "type": "LONGTEXT"
+          }
+        ],
+        "id": "project",
+        "label": "课题 project"
+      },
+      {
+        "fields": [
+          {
+            "key": "PK",
+            "name": "id",
+            "type": "BIGINT"
+          },
+          {
+            "key": "FK",
+            "name": "project_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "slug",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "content",
+            "type": "LONGTEXT"
+          }
+        ],
+        "id": "version",
+        "label": "版本 version"
+      },
+      {
+        "fields": [
+          {
+            "key": "PK",
+            "name": "id",
+            "type": "BIGINT"
+          },
+          {
+            "key": "FK",
+            "name": "version_id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "slug",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "content",
+            "type": "LONGTEXT"
+          }
+        ],
+        "id": "branch",
+        "label": "分支 branch"
+      },
+      {
+        "fields": [
+          {
+            "key": "PK",
+            "name": "id",
+            "type": "BIGINT"
+          },
+          {
+            "name": "ticket",
+            "type": "VARCHAR(200)"
+          },
+          {
+            "name": "plan",
+            "type": "LONGTEXT"
+          }
+        ],
+        "id": "ticket",
+        "label": "工单 ticket"
+      }
+    ],
+    "relations": [
+      {
+        "cardinality": "1:N",
+        "from": "project",
+        "label": "包含",
+        "to": "version"
+      },
+      {
+        "cardinality": "1:N",
+        "from": "version",
+        "label": "包含",
+        "to": "branch"
+      },
+      {
+        "cardinality": "1:N",
+        "from": "project",
+        "label": "对应",
+        "to": "ticket"
+      }
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+<mxfile host="dsh-se-diagram" agent="dsh-se-diagram" type="device" version="24.7.17">
+  <diagram id="se-page-1" name="系统用例图">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="920" pageHeight="470" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="n1" value="浏览实验结构" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#D9E2F3;strokeColor=#333333;strokeWidth=1;shape=ellipse" vertex="1" parent="1">
+          <mxGeometry x="270" y="100" width="150" height="80" as="geometry"/>
+        </mxCell>        <mxCell id="n2" value="编辑实验文档" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#D9E2F3;strokeColor=#333333;strokeWidth=1;shape=ellipse" vertex="1" parent="1">
+          <mxGeometry x="270" y="220" width="150" height="80" as="geometry"/>
+        </mxCell>        <mxCell id="n3" value="检索与对比" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#D9E2F3;strokeColor=#333333;strokeWidth=1;shape=ellipse" vertex="1" parent="1">
+          <mxGeometry x="480" y="280" width="150" height="80" as="geometry"/>
+        </mxCell>        <mxCell id="n4" value="登记中转回合" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#D9E2F3;strokeColor=#333333;strokeWidth=1;shape=ellipse" vertex="1" parent="1">
+          <mxGeometry x="680" y="160" width="150" height="80" as="geometry"/>
+        </mxCell>        <mxCell id="n5" value="核验方案哈希" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#D9E2F3;strokeColor=#333333;strokeWidth=1;shape=ellipse" vertex="1" parent="1">
+          <mxGeometry x="480" y="160" width="150" height="80" as="geometry"/>
+        </mxCell>        <mxCell id="n6" value="研究者" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;outlineConnect=0" vertex="1" parent="1">
+          <mxGeometry x="40" y="180" width="60" height="90" as="geometry"/>
+        </mxCell>        <mxCell id="n7" value="UIE 实验管理器" style="fontFamily=Microsoft YaHei;fontSize=12;fontColor=#333333;html=1;whiteSpace=wrap;rounded=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=0.5;arcSize=4;dashed=1;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;fontStyle=1" vertex="1" parent="1">
+          <mxGeometry x="240" y="40" width="620" height="370" as="geometry"/>
+        </mxCell>        <mxCell id="e1" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0" edge="1" parent="1" source="n6" target="n1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e2" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0" edge="1" parent="1" source="n6" target="n2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e3" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0" edge="1" parent="1" source="n6" target="n3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e4" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0" edge="1" parent="1" source="n6" target="n4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e5" value="" style="rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=open;endSize=12;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;dashed=1" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

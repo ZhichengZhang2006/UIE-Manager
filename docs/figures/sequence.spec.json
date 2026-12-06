@@ -1,0 +1,59 @@
+{
+  "type": "sequence",
+  "spec": {
+    "messages": [
+      {
+        "from": "web",
+        "label": "POST /api/doc",
+        "to": "ctrl"
+      },
+      {
+        "from": "ctrl",
+        "label": "writeDoc()",
+        "to": "docsvc"
+      },
+      {
+        "from": "docsvc",
+        "label": "saveBranchContent()",
+        "to": "expsvc"
+      },
+      {
+        "from": "expsvc",
+        "label": "回填元数据",
+        "to": "expsvc"
+      },
+      {
+        "from": "expsvc",
+        "label": "save",
+        "to": "repo"
+      },
+      {
+        "from": "repo",
+        "label": "{ok, mtime}",
+        "to": "web"
+      }
+    ],
+    "participants": [
+      {
+        "id": "web",
+        "label": "前端"
+      },
+      {
+        "id": "ctrl",
+        "label": "接口层"
+      },
+      {
+        "id": "docsvc",
+        "label": "文档服务"
+      },
+      {
+        "id": "expsvc",
+        "label": "实验服务"
+      },
+      {
+        "id": "repo",
+        "label": "仓库"
+      }
+    ]
+  }
+}

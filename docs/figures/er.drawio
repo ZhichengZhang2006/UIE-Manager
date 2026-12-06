@@ -1,0 +1,31 @@
+<mxfile host="dsh-se-diagram" agent="dsh-se-diagram" type="device" version="24.7.17">
+  <diagram id="se-page-1" name="数据库 E-R 图">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="650" pageHeight="500" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="n1" value="&lt;div&gt;&lt;b style=&quot;font-size:13px&quot;&gt;课题 project&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666666;margin-top:3px;padding-top:3px&quot;&gt;&lt;/div&gt;&lt;div&gt;id PK BIGINT&lt;/div&gt;&lt;div&gt;slug VARCHAR(120)&lt;/div&gt;&lt;div&gt;title VARCHAR(200)&lt;/div&gt;&lt;div&gt;content LONGTEXT&lt;/div&gt;" style="fontFamily=Microsoft YaHei;fontSize=12;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="150" height="130" as="geometry"/>
+        </mxCell>        <mxCell id="n2" value="&lt;div&gt;&lt;b style=&quot;font-size:13px&quot;&gt;版本 version&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666666;margin-top:3px;padding-top:3px&quot;&gt;&lt;/div&gt;&lt;div&gt;id PK BIGINT&lt;/div&gt;&lt;div&gt;project_id FK BIGINT&lt;/div&gt;&lt;div&gt;slug VARCHAR(120)&lt;/div&gt;&lt;div&gt;content LONGTEXT&lt;/div&gt;" style="fontFamily=Microsoft YaHei;fontSize=12;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4" vertex="1" parent="1">
+          <mxGeometry x="40" y="250" width="160" height="130" as="geometry"/>
+        </mxCell>        <mxCell id="n3" value="&lt;div&gt;&lt;b style=&quot;font-size:13px&quot;&gt;分支 branch&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666666;margin-top:3px;padding-top:3px&quot;&gt;&lt;/div&gt;&lt;div&gt;id PK BIGINT&lt;/div&gt;&lt;div&gt;version_id FK BIGINT&lt;/div&gt;&lt;div&gt;slug VARCHAR(120)&lt;/div&gt;&lt;div&gt;content LONGTEXT&lt;/div&gt;" style="fontFamily=Microsoft YaHei;fontSize=12;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4" vertex="1" parent="1">
+          <mxGeometry x="40" y="460" width="160" height="130" as="geometry"/>
+        </mxCell>        <mxCell id="n4" value="&lt;div&gt;&lt;b style=&quot;font-size:13px&quot;&gt;工单 ticket&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;border-top:1px solid #666666;margin-top:3px;padding-top:3px&quot;&gt;&lt;/div&gt;&lt;div&gt;id PK BIGINT&lt;/div&gt;&lt;div&gt;ticket VARCHAR(200)&lt;/div&gt;&lt;div&gt;plan LONGTEXT&lt;/div&gt;" style="fontFamily=Microsoft YaHei;fontSize=12;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4" vertex="1" parent="1">
+          <mxGeometry x="280" y="260" width="160" height="110" as="geometry"/>
+        </mxCell>        <mxCell id="e1" value="包含" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;endSize=9;startArrow=ERone;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;startSize=9" edge="1" parent="1" source="n1" target="n2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e2" value="包含" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;endSize=9;startArrow=ERone;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;startSize=9" edge="1" parent="1" source="n2" target="n3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e3" value="对应" style="edgeStyle=entityRelationEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=ERmany;endSize=9;startArrow=ERone;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;startSize=9" edge="1" parent="1" source="n1" target="n4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-10" as="offset"/>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

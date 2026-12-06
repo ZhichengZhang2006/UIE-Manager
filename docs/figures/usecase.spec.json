@@ -1,0 +1,63 @@
+{
+  "type": "usecase",
+  "spec": {
+    "actors": [
+      {
+        "id": "a1",
+        "label": "研究者"
+      }
+    ],
+    "relations": [
+      {
+        "from": "a1",
+        "kind": "association",
+        "to": "u1"
+      },
+      {
+        "from": "a1",
+        "kind": "association",
+        "to": "u2"
+      },
+      {
+        "from": "a1",
+        "kind": "association",
+        "to": "u3"
+      },
+      {
+        "from": "a1",
+        "kind": "association",
+        "to": "u4"
+      },
+      {
+        "from": "u4",
+        "kind": "include",
+        "to": "u5"
+      }
+    ],
+    "system": {
+      "label": "UIE 实验管理器",
+      "usecases": [
+        {
+          "id": "u1",
+          "label": "浏览实验结构"
+        },
+        {
+          "id": "u2",
+          "label": "编辑实验文档"
+        },
+        {
+          "id": "u3",
+          "label": "检索与对比"
+        },
+        {
+          "id": "u4",
+          "label": "登记中转回合"
+        },
+        {
+          "id": "u5",
+          "label": "核验方案哈希"
+        }
+      ]
+    }
+  }
+}

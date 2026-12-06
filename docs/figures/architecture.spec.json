@@ -1,0 +1,110 @@
+{
+  "type": "architecture",
+  "spec": {
+    "edges": [
+      {
+        "from": "spa",
+        "to": "rest"
+      },
+      {
+        "from": "rest",
+        "to": "docs"
+      },
+      {
+        "from": "rest",
+        "to": "exps"
+      },
+      {
+        "from": "rest",
+        "to": "hands"
+      },
+      {
+        "from": "docs",
+        "to": "repo"
+      },
+      {
+        "from": "exps",
+        "to": "repo"
+      },
+      {
+        "from": "hands",
+        "to": "repo"
+      },
+      {
+        "from": "repo",
+        "to": "db"
+      },
+      {
+        "from": "hands",
+        "to": "ds"
+      }
+    ],
+    "layers": [
+      {
+        "label": "表现层",
+        "nodes": [
+          {
+            "id": "spa",
+            "kind": "client",
+            "label": "前端"
+          }
+        ]
+      },
+      {
+        "label": "接口层",
+        "nodes": [
+          {
+            "id": "rest",
+            "kind": "gateway",
+            "label": "REST 控制器"
+          }
+        ]
+      },
+      {
+        "label": "服务层",
+        "nodes": [
+          {
+            "id": "docs",
+            "kind": "component",
+            "label": "文档服务"
+          },
+          {
+            "id": "exps",
+            "kind": "component",
+            "label": "实验服务"
+          },
+          {
+            "id": "hands",
+            "kind": "component",
+            "label": "中转站"
+          }
+        ]
+      },
+      {
+        "label": "持久层",
+        "nodes": [
+          {
+            "id": "repo",
+            "kind": "component",
+            "label": "JPA 仓库"
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "H2/MySQL"
+          }
+        ]
+      },
+      {
+        "label": "外部系统",
+        "nodes": [
+          {
+            "id": "ds",
+            "kind": "external",
+            "label": "DeepSeek API"
+          }
+        ]
+      }
+    ]
+  }
+}

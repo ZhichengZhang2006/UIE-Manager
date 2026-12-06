@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="470" viewBox="0 0 920 470">
+<title>系统用例图</title>
+<rect x="0" y="0" width="920" height="470" fill="#ffffff"/>
+<rect x="240" y="40" width="620" height="370" rx="18" ry="18" fill="#ffffff" stroke="#333333" stroke-width="0.5" stroke-dasharray="6 5"/><text x="250.0" y="58.0" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#333333" text-anchor="start">UIE 实验管理器</text>
+<path d="M 100 225 L 270 163.18" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 100 225 L 270 250.45" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 100 225 L 480 305.31" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 100 225 L 680 202.74" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 680 200 L 630 200" fill="none" stroke="#333333" stroke-width="1.2" stroke-dasharray="6 5"/><polyline points="638.1,196.1 630.0,200.0 638.1,203.9" fill="none" stroke="#333333" stroke-width="1.4"/>
+<ellipse cx="345" cy="140" rx="75" ry="40" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="345.0" y="142.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">浏览实验结构</text>
+<ellipse cx="345" cy="260" rx="75" ry="40" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="345.0" y="262.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">编辑实验文档</text>
+<ellipse cx="555" cy="320" rx="75" ry="40" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="555.0" y="322.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">检索与对比</text>
+<ellipse cx="755" cy="200" rx="75" ry="40" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="755.0" y="202.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">登记中转回合</text>
+<ellipse cx="555" cy="200" rx="75" ry="40" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="555.0" y="202.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">核验方案哈希</text>
+<circle cx="70" cy="195.7" r="11.700000000000001" fill="#ffffff" stroke="#333333" stroke-width="1"/><line x1="70" y1="207.4" x2="70" y2="245.2" stroke="#333333" stroke-width="1"/><line x1="52" y1="216.4" x2="88" y2="216.4" stroke="#333333" stroke-width="1"/><line x1="70" y1="245.2" x2="53.2" y2="272" stroke="#333333" stroke-width="1"/><line x1="70" y1="245.2" x2="86.80000000000001" y2="272" stroke="#333333" stroke-width="1"/><text x="70.0" y="284.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">研究者</text>
+</svg>

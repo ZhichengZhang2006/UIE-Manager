@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="400" viewBox="0 0 1090 400">
+<title>系统功能模块图</title>
+<rect x="0" y="0" width="1090" height="400" fill="#ffffff"/>
+<path d="M 540 100 L 540 130 L 200 130 L 200 160" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 200 220 L 200 260 L 110 260 L 110 290" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 200 220 L 200 260 L 280 260 L 280 290" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 540 100 L 540 160" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 540 220 L 540 260 L 450 260 L 450 290" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 540 220 L 540 260 L 620 260 L 620 290" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 540 100 L 540 130 L 880 130 L 880 160" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 880 220 L 880 260 L 790 260 L 790 290" fill="none" stroke="#333333" stroke-width="1.2"/>
+<path d="M 880 220 L 880 260 L 960 260 L 960 290" fill="none" stroke="#333333" stroke-width="1.2"/>
+<rect x="440" y="40" width="200" height="60" rx="18" ry="18" fill="#D9E2F3" stroke="#333333" stroke-width="1.2"/><text x="540.0" y="73.5" font-family="Helvetica, Arial, sans-serif" font-size="12" font-weight="bold" fill="#333333" text-anchor="middle">UIE 实验管理器</text>
+<rect x="120" y="160" width="160" height="60" rx="18" ry="18" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="200.0" y="192.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">实验组织</text>
+<rect x="40" y="290" width="140" height="50" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="110.0" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">课题管理</text>
+<rect x="210" y="290" width="140" height="50" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="280.0" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">版本管理</text>
+<rect x="460" y="160" width="160" height="60" rx="18" ry="18" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="540.0" y="192.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">协作管理</text>
+<rect x="380" y="290" width="140" height="50" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="450.0" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">分支文档</text>
+<rect x="550" y="290" width="140" height="50" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="620.0" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">中转站</text>
+<rect x="800" y="160" width="160" height="60" rx="18" ry="18" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="880.0" y="192.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">分析检索</text>
+<rect x="720" y="290" width="140" height="50" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="790.0" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">AI 助手</text>
+<rect x="890" y="290" width="140" height="50" fill="#D9E2F3" stroke="#333333" stroke-width="1"/><text x="960.0" y="317.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">全文检索</text>
+</svg>

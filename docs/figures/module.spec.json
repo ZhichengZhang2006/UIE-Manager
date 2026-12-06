@@ -1,0 +1,43 @@
+{
+  "type": "module",
+  "spec": {
+    "root": {
+      "children": [
+        {
+          "children": [
+            {
+              "label": "课题管理"
+            },
+            {
+              "label": "版本管理"
+            }
+          ],
+          "label": "实验组织"
+        },
+        {
+          "children": [
+            {
+              "label": "分支文档"
+            },
+            {
+              "label": "中转站"
+            }
+          ],
+          "label": "协作管理"
+        },
+        {
+          "children": [
+            {
+              "label": "AI 助手"
+            },
+            {
+              "label": "全文检索"
+            }
+          ],
+          "label": "分析检索"
+        }
+      ],
+      "label": "UIE 实验管理器"
+    }
+  }
+}

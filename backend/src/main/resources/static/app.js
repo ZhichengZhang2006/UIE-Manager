@@ -300,10 +300,19 @@
     if (!t) return;
 
     if (!p) {
-      t.textContent = '还没有课题';
-      d.textContent = '新建一个课题开始记录你的实验。课题下可以有多个版本，每个版本下可以有多个并行分支。';
-      a.innerHTML = '<button class="btn primary" id="btnEmptyNewProject">＋ 新建课题</button>';
-      h.textContent = '内容以 Markdown 存于本地数据库（data/db），可直接在页面内编辑并保存。';
+      const hasProjects = S.tree && S.tree.projects && S.tree.projects.length > 0;
+      if (hasProjects) {
+        // 已有课题但未选中：引导选择，而不是宣称“还没有课题”
+        t.textContent = '从左侧选择一个课题';
+        d.textContent = `当前共有 ${S.tree.projects.length} 个课题。点击左侧任一课题展开它的版本，再点版本展开分支，最后点击分支查看文档。`;
+        a.innerHTML = '';
+        h.textContent = '内容以 Markdown 存于本地数据库（data/db），可直接在页面内编辑并保存。';
+      } else {
+        t.textContent = '还没有课题';
+        d.textContent = '新建一个课题开始记录你的实验。课题下可以有多个版本，每个版本下可以有多个并行分支。';
+        a.innerHTML = '<button class="btn primary" id="btnEmptyNewProject">＋ 新建课题</button>';
+        h.textContent = '内容以 Markdown 存于本地数据库（data/db），可直接在页面内编辑并保存。';
+      }
     } else if (!v) {
       t.textContent = `「${p.title}」还没有版本`;
       d.textContent = '版本对应一次技术方向的调整。建议按 v1.0、v2.0 这样的顺序建立，每个版本下再拆出并行探索的分支。';
