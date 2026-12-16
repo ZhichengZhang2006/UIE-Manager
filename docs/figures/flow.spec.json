@@ -1,0 +1,105 @@
+{
+  "type": "flow",
+  "spec": {
+    "nodes": [
+      {
+        "id": "s",
+        "kind": "start",
+        "label": "开始",
+        "w": 90,
+        "h": 40
+      },
+      {
+        "id": "a1",
+        "kind": "process",
+        "label": "组织实验结构\n课题→版本→分支",
+        "w": 220,
+        "h": 62
+      },
+      {
+        "id": "a2",
+        "kind": "process",
+        "label": "编写并保存文档\n回填元数据",
+        "w": 220,
+        "h": 62
+      },
+      {
+        "id": "d1",
+        "kind": "decision",
+        "label": "需要外部协作?",
+        "w": 170,
+        "h": 76
+      },
+      {
+        "id": "b1",
+        "kind": "process",
+        "label": "中转站交接\n建单·验身·流转",
+        "w": 220,
+        "h": 62
+      },
+      {
+        "id": "d2",
+        "kind": "decision",
+        "label": "继续迭代?",
+        "w": 150,
+        "h": 70
+      },
+      {
+        "id": "c1",
+        "kind": "process",
+        "label": "检索 / 对比 / 导出",
+        "w": 220,
+        "h": 56
+      },
+      {
+        "id": "e",
+        "kind": "end",
+        "label": "结束",
+        "w": 90,
+        "h": 40
+      }
+    ],
+    "edges": [
+      {
+        "from": "s",
+        "to": "a1"
+      },
+      {
+        "from": "a1",
+        "to": "a2"
+      },
+      {
+        "from": "a2",
+        "to": "d1"
+      },
+      {
+        "from": "d1",
+        "to": "b1",
+        "label": "是"
+      },
+      {
+        "from": "d1",
+        "to": "c1",
+        "label": "否"
+      },
+      {
+        "from": "b1",
+        "to": "d2"
+      },
+      {
+        "from": "d2",
+        "to": "a2",
+        "label": "是"
+      },
+      {
+        "from": "d2",
+        "to": "c1",
+        "label": "否"
+      },
+      {
+        "from": "c1",
+        "to": "e"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "base": "http://127.0.0.1:4318",
+  "iterations": 60,
+  "warmup": 5,
+  "cold_first_tree_ms": 54.2,
+  "endpoints": {
+    "GET /api/health": {
+      "n": 60,
+      "min": 25.74,
+      "median": 39.691,
+      "mean": 40.521,
+      "p95": 49.495,
+      "max": 63.321
+    },
+    "GET /api/tree": {
+      "n": 60,
+      "min": 33.214,
+      "median": 52.932,
+      "mean": 54.744,
+      "p95": 69.907,
+      "max": 78.937
+    },
+    "GET /api/search?q=散射": {
+      "n": 60,
+      "min": 28.963,
+      "median": 48.999,
+      "mean": 47.654,
+      "p95": 56.983,
+      "max": 62.874
+    },
+    "GET /api/doc?path=...": {
+      "n": 60,
+      "min": 29.119,
+      "median": 48.515,
+      "mean": 46.861,
+      "p95": 57.131,
+      "max": 65.094
+    },
+    "GET /api/handoff/list": {
+      "n": 60,
+      "min": 26.579,
+      "median": 42.86,
+      "mean": 43.209,
+      "p95": 59.098,
+      "max": 94.395
+    },
+    "GET /api/projects": {
+      "n": 60,
+      "min": 28.165,
+      "median": 45.001,
+      "mean": 43.886,
+      "p95": 54.706,
+      "max": 84.331
+    }
+  },
+  "note": "本地回环 127.0.0.1 实测。fresh_connection 为每次新建 HTTP 连接（Python urllib）；keep_alive 为复用单条 HTTP 长连接（http.client，N=80）。数据为示例种子数据（3 课题 / 5 版本 / 7 分支），Java 17 + H2 文件库。",
+  "keep_alive": {
+    "GET /api/health": {
+      "min": 7.63,
+      "median": 9.69,
+      "mean": 9.82,
+      "p95": 11.84,
+      "max": 13.87
+    },
+    "GET /api/tree": {
+      "min": 11.33,
+      "median": 13.73,
+      "mean": 14.46,
+      "p95": 18.7,
+      "max": 42.54
+    },
+    "GET /api/search?q=散射": {
+      "min": 9.99,
+      "median": 12.04,
+      "mean": 12.93,
+      "p95": 16.0,
+      "max": 43.39
+    },
+    "GET /api/doc?path=...": {
+      "min": 6.28,
+      "median": 12.77,
+      "mean": 12.98,
+      "p95": 15.33,
+      "max": 27.55
+    },
+    "GET /api/handoff/list": {
+      "min": 9.77,
+      "median": 12.24,
+      "mean": 12.5,
+      "p95": 14.53,
+      "max": 24.9
+    },
+    "GET /api/projects": {
+      "min": 9.25,
+      "median": 12.32,
+      "mean": 12.69,
+      "p95": 15.19,
+      "max": 32.23
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "type": "state",
+  "spec": {
+    "states": [
+      {
+        "id": "s0",
+        "kind": "initial",
+        "label": ""
+      },
+      {
+        "id": "t1",
+        "label": "待移交桌面端"
+      },
+      {
+        "id": "t2",
+        "label": "待回交网页端"
+      },
+      {
+        "id": "t3",
+        "label": "待网页端分析"
+      },
+      {
+        "id": "t4",
+        "label": "已归档"
+      }
+    ],
+    "transitions": [
+      {
+        "from": "s0",
+        "to": "t1",
+        "label": "建档"
+      },
+      {
+        "from": "t1",
+        "to": "t2",
+        "label": "收件:报告"
+      },
+      {
+        "from": "t2",
+        "to": "t3",
+        "label": "移交网页端"
+      },
+      {
+        "from": "t3",
+        "to": "t4",
+        "label": "归档"
+      },
+      {
+        "from": "t2",
+        "to": "t1",
+        "label": "退回"
+      },
+      {
+        "from": "t1",
+        "to": "t4",
+        "label": "归档"
+      },
+      {
+        "from": "t4",
+        "to": "t1",
+        "label": "重新激活"
+      }
+    ]
+  }
+}

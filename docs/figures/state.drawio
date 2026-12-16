@@ -1,0 +1,51 @@
+<mxfile host="dsh-se-diagram" agent="dsh-se-diagram" type="device" version="24.7.17">
+  <diagram id="se-page-1" name="中转站工单状态机">
+    <mxGraphModel dx="1000" dy="700" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="320" pageHeight="660" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="n1" value="" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=0;fillColor=#333333;strokeColor=#333333;strokeWidth=1;shape=ellipse" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="30" height="30" as="geometry"/>
+        </mxCell>        <mxCell id="n2" value="待移交桌面端" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;arcSize=20" vertex="1" parent="1">
+          <mxGeometry x="40" y="140" width="150" height="60" as="geometry"/>
+        </mxCell>        <mxCell id="n3" value="待回交网页端" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;arcSize=20" vertex="1" parent="1">
+          <mxGeometry x="40" y="270" width="150" height="60" as="geometry"/>
+        </mxCell>        <mxCell id="n4" value="待网页端分析" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;arcSize=20" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="150" height="60" as="geometry"/>
+        </mxCell>        <mxCell id="n5" value="已归档" style="fontFamily=Microsoft YaHei;fontSize=10;fontColor=#333333;html=1;whiteSpace=wrap;rounded=1;fillColor=#ffffff;strokeColor=#333333;strokeWidth=1;arcSize=20" vertex="1" parent="1">
+          <mxGeometry x="40" y="540" width="150" height="60" as="geometry"/>
+        </mxCell>        <mxCell id="e1" value="建档" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0.666667;exitY=1;exitDx=0;exitDy=0;entryX=0.133333;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n1" target="n2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e2" value="收件:报告" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0.533333;exitY=1;exitDx=0;exitDy=0;entryX=0.533333;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n2" target="n3">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e3" value="移交网页端" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0.533333;exitY=1;exitDx=0;exitDy=0;entryX=0.533333;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n3" target="n4">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e4" value="归档" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0.533333;exitY=1;exitDx=0;exitDy=0;entryX=0.533333;entryY=0;entryDx=0;entryDy=0" edge="1" parent="1" source="n4" target="n5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e5" value="退回" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0.533333;exitY=0;exitDx=0;exitDy=0;entryX=0.533333;entryY=1;entryDx=0;entryDy=0" edge="1" parent="1" source="n3" target="n2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e6" value="归档" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0" edge="1" parent="1" source="n2" target="n5">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+            <Array as="points"><mxPoint x="20" y="170"/><mxPoint x="20" y="570"/></Array>
+          </mxGeometry>
+        </mxCell>        <mxCell id="e7" value="重新激活" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endSize=7;startArrow=none;strokeColor=#333333;strokeWidth=0.8;fontFamily=Microsoft YaHei;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0" edge="1" parent="1" source="n5" target="n2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="0" y="-6" as="offset"/>
+            <Array as="points"><mxPoint x="20" y="570"/><mxPoint x="20" y="170"/></Array>
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="1050" viewBox="0 0 320 1050">
+<title>UIE 实验管理器核心业务流程图</title>
+<rect x="0" y="0" width="320" height="1050" fill="#ffffff"/>
+<path d="M 100 90 L 100 150" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="100.0,150.0 96.1,141.9 103.9,141.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 150 210 L 150 270" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="150.0,270.0 146.1,261.9 153.9,261.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 150 330 L 150 400" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="150.0,400.0 146.1,391.9 153.9,391.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 130 490 L 130 550" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="130.0,550.0 126.1,541.9 133.9,541.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 40 450 L 20 450 L 20 850 L 40 850" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="40.0,850.0 31.9,853.9 31.9,846.1" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 150 610 L 150 670" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="150.0,670.0 146.1,661.9 153.9,661.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 40 720 L 20 720 L 20 300 L 40 300" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="40.0,300.0 31.9,303.9 31.9,296.1" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 120 760 L 120 820" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="120.0,820.0 116.1,811.9 123.9,811.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<path d="M 140 880 L 140 940" fill="none" stroke="#333333" stroke-width="1.2"/><polygon points="140.0,940.0 136.1,931.9 143.9,931.9" fill="#333333" stroke="#333333" stroke-width="1"/>
+<rect x="40" y="40" width="120" height="50" rx="18" ry="18" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="100.0" y="67.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">开始</text>
+<rect x="40" y="150" width="220" height="60" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="150.0" y="182.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">组织实验结构
+课题→版本→分支</text>
+<rect x="40" y="270" width="220" height="60" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="150.0" y="302.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">编写并保存文档
+回填元数据</text>
+<polygon points="125,400 210,445 125,490 40,445" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="125.0" y="447.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">需要外部协作?</text>
+<rect x="40" y="550" width="220" height="60" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="150.0" y="582.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">中转站交接
+建单·验身·流转</text>
+<polygon points="115,670 190,715 115,760 40,715" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="115.0" y="717.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">继续迭代?</text>
+<rect x="40" y="820" width="220" height="60" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="150.0" y="852.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">检索 / 对比 / 导出</text>
+<rect x="40" y="940" width="120" height="50" rx="18" ry="18" fill="#ffffff" stroke="#333333" stroke-width="1"/><text x="100.0" y="967.9" font-family="Helvetica, Arial, sans-serif" font-size="10" fill="#333333" text-anchor="middle">结束</text>
+<rect x="130.0" y="493.6" width="19.0" height="15" rx="2" fill="#ffffff" fill-opacity="0.92" stroke="none"/>
+<text x="139.5" y="505.6" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">是</text>
+<rect x="20.0" y="576.0" width="19.0" height="15" rx="2" fill="#ffffff" fill-opacity="0.92" stroke="none"/>
+<text x="29.5" y="588.0" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">否</text>
+<rect x="20.0" y="550.8" width="19.0" height="15" rx="2" fill="#ffffff" fill-opacity="0.92" stroke="none"/>
+<text x="29.5" y="562.8" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">是</text>
+<rect x="120.0" y="763.6" width="19.0" height="15" rx="2" fill="#ffffff" fill-opacity="0.92" stroke="none"/>
+<text x="129.5" y="775.6" font-family="Helvetica, Arial, sans-serif" font-size="11" fill="#333333" text-anchor="middle">否</text>
+</svg>

@@ -143,25 +143,31 @@ node tools/ui_test.js        # 11 项浏览器 UI 测试（需 Edge 以 9222 端
 
 ---
 
-## 九、课程考核报告
+## 九、课程设计报告
 
 项目报告及其全部素材在 `docs/` 下：
 
 | 文件 | 说明 |
 |---|---|
-| `docs/UIE实验管理器-项目报告.docx` | 提交稿，六章式，29 页，10 图 14 表 |
-| `docs/UIE实验管理器-项目报告.pdf` | 同版导出，便于预览打印 |
-| `docs/报告与图表说明.md` | 报告结构、格式参数、图表清单 |
-| `docs/figures/` | 设计图（`.drawio` 源文件 + `.svg` + `.png`） |
+| `docs/UIE实验管理器-预习报告.docx` | 预习报告，14 页：需求分析 / 原型设计 / 数据库设计 |
+| `docs/UIE实验管理器-课程设计报告.docx` | 课程设计报告，33 页：六章式，15 图 17 表 |
+| 对应的 `.pdf` | 同版导出，便于预览打印 |
+| `docs/UIE实验管理器-项目报告.docx` | 此前的项目考核报告（旧模板，保留备查） |
+| `docs/报告与图表说明.md` | 三份报告的结构、格式参数、图表清单与数据说明 |
+| `docs/figures/` | 设计图（`.drawio` + `.svg` + `.png`）、线框图与统计图表 |
 | `docs/screenshots/` | 系统真实运行截图 |
+| `docs/test-results/` | 接口性能实测原始数据（JSON） |
 
-报告格式已按课程模板固定：A4、上下 2.54cm / 左右 3.17cm、正文宋体五号、
-一级标题宋体三号加粗、图名在图下、表名在表上、按章编号。
+报告格式已按课程模板固定：A4、上下 2.54cm / 左右 3.17cm、正文宋体小四、
+一级标题黑体三号加粗、图名在图下、表名在表上、按章编号、表格跨页重复表头。
 
-重新生成报告用图（改图后执行）：
+重新生成图表素材（改图或改代码后执行）：
 
 ```bash
-python tools/make_report_figures.py
+python tools/make_report_figures.py   # se_diagram 设计图 -> 高可读 PNG
+python tools/make_wireframes.py       # 三张界面线框图
+python tools/make_charts.py           # 性能 / 代码规模 / 测试分布统计图
+python tools/bench_api.py             # 接口性能实测（需先启动服务）
 ```
 
 > 设计图在 diagrams.net 里可直接编辑 `.drawio`；
