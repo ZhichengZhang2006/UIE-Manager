@@ -52,12 +52,14 @@
     }, 2300);
   }
 
-  async function apiGet(p) {
+  async function apiGet(p, asUserId) {
+    if (asUserId) p += (p.includes('?') ? '&' : '?') + 'asUserId=' + encodeURIComponent(asUserId);
     const r = await fetch(p);
     if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || r.statusText);
     return r.json();
   }
   async function apiPost(p, body) {
+    if (H.asUserId) throw new Error('只读模式下无法修改回合');
     const r = await fetch(p, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -75,7 +77,18 @@
   /* 由 app.js 调用：切分支时更新上下文并重挂                       */
   /* ------------------------------------------------------------ */
 
+  let revision = 0;
+  function unmount() {
+    revision++;
+    H.cur = H.data = null;
+    H.tickets = [];
+    $('docRounds').replaceChildren();
+    $('docRounds').classList.add('hidden');
+  }
+
   async function mount(ctx) {
+    const request = ++revision;
+    H.asUserId = ctx.asUserId;
     H.model = ctx.model || '';
     H.branch = ctx.branch || '';
     H.branchPath = ctx.branchPath || '';
@@ -85,10 +98,11 @@
     box.innerHTML = '<div class="hr-note">读取回合…</div>';
 
     try {
-      const r = await apiGet('/api/handoff/by-branch?model=' + encodeURIComponent(H.model) +
-        '&path=' + encodeURIComponent(H.branchPath));
+      const r = await apiGet('/api/handoff/by-branch?path=' + encodeURIComponent(H.branchPath), H.asUserId);
+      if (revision !== request) return;
       H.tickets = r.tickets || [];
     } catch (e) {
+      if (revision !== request) return;
       box.innerHTML = `<div class="hr-note err">读取失败：${esc(e.message)}</div>`;
       return;
     }
@@ -119,13 +133,13 @@
       <span class="hr-h-title">回合</span>
       <span class="hr-h-count">${n}</span>
       <div class="hr-h-gap"></div>
-      <button class="btn ghost sm" data-act="new">＋ 新建回合</button>
+      ${H.asUserId ? '' : '<button class="btn ghost sm" data-act="new">＋ 新建回合</button>'}
     </div>`);
 
     if (!n) {
       pieces.push(`<div class="hr-empty">
         <div class="hr-empty-t">这条分支还没有回合</div>
-        <div class="hr-empty-s">跑实验前先建一个，把网页端给的方案放进去</div>
+        ${H.asUserId ? '' : '<div class="hr-empty-s">先新建回合，再粘贴实验方案。</div>'}
       </div>`);
       box.innerHTML = pieces.join('');
       bind(box);
@@ -150,10 +164,16 @@
     bind(box);
   }
 
+  function sizeLabel(text) {
+    const bytes = new Blob([text]).size;
+    return bytes < 1024 ? bytes + ' B' : (bytes / 1024).toFixed(1) + ' KB';
+  }
+
   function roundHtml(t) {
     const slots = SLOT_DEF.map((d) => {
       const s = t.slots[d.key];
-      if (!s) {
+      if (!s?.text?.trim()) {
+        if (H.asUserId) return `<div class="hr-slot empty"><div class="hr-slot-head">${esc(d.label)}</div><div class="hr-note">暂无内容</div></div>`;
         return `<div class="hr-slot empty" data-slot="${d.key}">
           <div class="hr-slot-head">
             <span class="hr-slot-label">${d.icon} ${esc(d.label)}</span>
@@ -166,7 +186,7 @@
         </div>`;
       }
       const firstLine = (s.text.split('\n').find((l) => l.trim() && !/^---/.test(l)) || '')
-        .replace(/^#+\s*/, '');
+        .replace(/^(?:#+\s*|title:\s*)/, '');
       return `<div class="hr-slot filled" data-slot="${d.key}">
         <div class="hr-slot-head">
           <span class="hr-slot-label">${d.icon} ${esc(d.label)}</span>
@@ -177,9 +197,9 @@
           <pre class="hr-slot-pre">${esc(s.text.slice(0, 560))}${s.text.length > 560 ? '\n…' : ''}</pre>
         </div>
         <div class="hr-slot-foot">
-          <span class="hr-slot-info">${(s.text.length / 1024).toFixed(1)} KB</span>
+          <span class="hr-slot-info">${sizeLabel(s.text)}</span>
           <button class="btn ghost sm" data-copy="${d.key}">复制</button>
-          <button class="btn ghost sm" data-replace="${d.key}">替换</button>
+          ${H.asUserId ? '' : `<button class="btn ghost sm" data-replace="${d.key}">替换</button>`}
         </div>
       </div>`;
     }).join('');
@@ -205,7 +225,7 @@
       ${verify}
       <div class="hr-slots">${slots}</div>
       <div class="hr-moves">
-        ${moves.map(([to, label]) => `<button class="btn ghost sm" data-move="${to}">${esc(label)}</button>`).join('')}
+        ${H.asUserId ? '' : moves.map(([to, label]) => `<button class="btn ghost sm" data-move="${to}">${esc(label)}</button>`).join('')}
         <div class="hr-moves-gap"></div>
         <button class="btn ghost sm" data-act="export">导出合并 md</button>
       </div>`;
@@ -215,11 +235,12 @@
     const d = $('hrDetail');
     if (!d) return;
     try {
-      const t = await apiGet('/api/handoff/get?ticket=' + encodeURIComponent(ticket));
+      const t = await apiGet('/api/handoff/get?ticket=' + encodeURIComponent(ticket), H.asUserId);
+      if (!d.isConnected || H.cur !== ticket) return;
       H.data = t;
       H.cur = ticket;
       d.innerHTML = roundHtml(t);
-      bind(document.getElementById('docRounds'));
+      bind(d);
     } catch (e) {
       d.innerHTML = `<div class="hr-note err">读取失败：${esc(e.message)}</div>`;
     }
@@ -261,6 +282,7 @@
       n.onclick = () => doMove(n.dataset.move);
     });
 
+    if (H.asUserId) return;
     /* 拖放 + 点击粘贴 */
     root.querySelectorAll('.hr-slot').forEach((slotEl) => {
       const key = slotEl.dataset.slot;
@@ -283,7 +305,14 @@
       });
 
       const drop = slotEl.querySelector('.hr-drop');
-      if (drop) drop.onclick = () => pasteFor(key);
+      if (drop) {
+        drop.tabIndex = 0;
+        drop.setAttribute('role', 'button');
+        drop.onclick = () => pasteFor(key);
+        drop.onkeydown = e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); drop.click(); }
+        };
+      }
     });
   }
 
@@ -318,7 +347,10 @@
     if (!H.cur) return toast('先选一个回合', 'err');
     if (file.size > 8 * 1024 * 1024) return toast('文件太大（>8MB）', 'err');
     try {
+      const ticket = H.cur;
+      const request = revision;
       const text = await file.text();
+      if (revision !== request || H.cur !== ticket) return;
       if (!text.trim()) return toast('文件是空的', 'err');
       await apiPost('/api/handoff/intake', { ticket: H.cur, slot, text, name: file.name });
       toast('已收下 ' + file.name, 'ok');
@@ -348,12 +380,15 @@
     mask.querySelector('[data-ok]').onclick = async () => {
       const text = ta.value;
       if (!text.trim()) return toast('内容是空的', 'err');
-      mask.remove();
+      const button = mask.querySelector('[data-ok]');
+      button.disabled = true;
       try {
         await apiPost('/api/handoff/intake', { ticket: H.cur, slot, text, name: '' });
+        mask.remove();
         toast('已收下', 'ok');
         await refreshAfterChange();
       } catch (e) {
+        button.disabled = false;
         toast('收件失败：' + e.message, 'err');
       }
     };
@@ -391,7 +426,7 @@
   async function exportRound() {
     if (!H.cur) return;
     try {
-      const r = await apiGet('/api/handoff/export?ticket=' + encodeURIComponent(H.cur));
+      const r = await apiGet('/api/handoff/export?ticket=' + encodeURIComponent(H.cur), H.asUserId);
       const blob = new Blob([r.markdown], { type: 'text/markdown' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -405,6 +440,7 @@
   }
 
   async function refreshAfterChange() {
+    if (H.asUserId || $('docRounds').classList.contains('hidden')) return;
     await mount({ model: H.model, branch: H.branch, branchPath: H.branchPath });
     /* 让左侧分支列表的角标也更新 */
     if (window.__uiRefreshHandoffBadges) window.__uiRefreshHandoffBadges();
@@ -444,17 +480,22 @@
       const seqEl = mask.querySelector('#hrNewSeq');
       const planEl = mask.querySelector('#hrNewPlan');
       const seq = seqEl.value ? Number(seqEl.value) : undefined;
+      if (!seqEl.reportValidity()) return;
+      const request = revision;
       const plan = planEl.value;
+      mask.querySelector('[data-ok]').disabled = true;
       try {
         const r = await apiPost('/api/handoff/create', {
           model, branch, seq, plan,
-          branchRef: { path: H.branchPath },
+          branchPath: H.branchPath,
         });
+        if (request !== revision) return;
         mask.remove();
         toast('已建 ' + r.ticket, 'ok');
         H.cur = r.ticket;
         await refreshAfterChange();
       } catch (e) {
+        mask.querySelector('[data-ok]').disabled = false;
         toast('建档失败：' + e.message, 'err');
       }
     };
@@ -465,18 +506,18 @@
   /* ------------------------------------------------------------ */
 
   window.DocRounds = {
-    mount,
+    mount, unmount,
     /* 给分支列表用的角标：返回 { branchPath: 状态 } */
-    async badgeMap() {
+    async badgeMap(asUserId) {
       try {
-        const r = await apiGet('/api/handoff/list');
+        const r = await apiGet('/api/handoff/list', asUserId);
         const map = {};
-        for (const t of r.tickets || []) {
+        for (const t of [...(r.tickets || []), ...(r.archived || [])]) {
           if (!t.branchPath) continue;
           const cur = map[t.branchPath];
-          if (!cur || t.seq > cur.seq) {
-            map[t.branchPath] = { seq: t.seq, status: t.status, mism: t.verifyState === 'mismatch' };
-          }
+          const latest = !cur || t.seq > cur.seq
+            ? { seq: t.seq, status: t.status, mism: t.verifyState === 'mismatch' } : cur;
+          map[t.branchPath] = { ...latest, count: (cur?.count || 0) + 1 };
         }
         return map;
       } catch { return {}; }

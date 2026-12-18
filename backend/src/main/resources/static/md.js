@@ -25,7 +25,10 @@
 
   /* ---------- 公式美化（把常见 LaTeX 换成可直接阅读的符号） ---------- */
   function prettyMath(src) {
-    let s = String(src);
+    // 旧示例把部分 LaTeX 的反斜杠保存成了控制字符，只修正文档显示。
+    let s = String(src).replace(/\x07lpha/g, '\\alpha').replace(/\x08ar/g, '\\bar')
+      .replace(/\x0crac/g, '\\frac').replace(/[\r\n]ight\b/g, '\\right');
+    s = s.replace(/\\frac\{((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/g, '($1) / ($2)');
 
     // 先处理带参数的装饰命令（需要在通用替换之前）
     s = s.replace(/\\bar\s*\{?([A-Za-z])\}?/g, (m, c) => c + '\u0304');   // N̄
@@ -77,16 +80,18 @@
   function inline(src) {
     let s = esc(src);
 
-    // 行内公式 $...$
-    s = s.replace(/\$([^$\n]+?)\$/g, (m, e) => `<span class="math-inline">${prettyMath(e)}</span>`);
-    // 高亮 ==x==
-    s = s.replace(/==([^=\n]+?)==/g, '<mark>$1</mark>');
-    // 行内代码
+    // 先保护代码和公式，避免其中的星号和下划线再次被识别为强调。
     const codes = [];
     s = s.replace(/`([^`\n]+)`/g, (m, c) => {
       codes.push(c);
       return `\u0000CODE${codes.length - 1}\u0000`;
     });
+    const math = [];
+    s = s.replace(/\$([^$\n]+?)\$/g, (m, e) => {
+      math.push(prettyMath(e));
+      return `\u0000MATH${math.length - 1}\u0000`;
+    });
+    s = s.replace(/==([^=\n]+?)==/g, '<mark>$1</mark>');
     // 图片
     s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)/g,
       (m, alt, href, title) => `<img class="md-img" src="${href}" alt="${alt}" title="${title || alt}" loading="lazy">`);
@@ -106,7 +111,7 @@
     s = s.replace(/~~([^~]+)~~/g, '<del>$1</del>');
     // 还原行内代码
     s = s.replace(/\u0000CODE(\d+)\u0000/g, (m, i) => `<code>${codes[Number(i)]}</code>`);
-    return s;
+    return s.replace(/\u0000MATH(\d+)\u0000/g, (m, i) => '<span class="math-inline">' + (math[i] ?? '') + '</span>');
   }
 
   /* ---------- 表格 ---------- */
@@ -165,7 +170,7 @@
       }
 
       // 单行公式块 $$...$$
-      const singleDd = /^\s*\$\$(.+?)\$\$\s*$/.exec(line);
+      const singleDd = /^\s*\$\$([^\n]+?)\$\$\s*$/.exec(line);
       if (singleDd) {
         flushPara(para);
         out.push(`<div class="math-block">${esc(prettyMath(singleDd[1]))}</div>`);
