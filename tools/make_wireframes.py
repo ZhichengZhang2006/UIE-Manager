@@ -39,7 +39,7 @@ def line(d, x0, y0, x1, y1, w=2, fill=LINE):
 
 def topbar(d, active=None):
     box(d, 0, 0, W, 62, fill=(250, 251, 253), outline=LINE, w=2)
-    txt(d, 26, 16, "UIE 实验管理器", 24, True)
+    txt(d, 26, 16, "实验管理器", 24, True)
     # 搜索框
     box(d, 260, 14, 780, 48, fill=BG, outline=MUTED, w=2, r=8)
     txt(d, 280, 22, "搜索实验内容、创新点、指标…  (Ctrl+K)", 16, False, MUTED)

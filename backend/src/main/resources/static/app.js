@@ -1,5 +1,5 @@
 /* ============================================================
- *  UIE 实验管理器 — 主逻辑
+ *  实验管理器 — 主逻辑
  * ============================================================ */
 (function () {
   'use strict';
@@ -2002,8 +2002,8 @@ tags: []
       const r = await API.get('/api/auth/mentors');
       const list = r.mentors || [];
       sel.innerHTML = list.length
-        ? '<option value="">请选择导师</option>' + list.map((m) => `<option value="${m.id}">${MD.esc(m.displayName)}（${MD.esc(m.username)}）</option>`).join('')
-        : '<option value="">暂无可用导师，请先注册导师账号</option>';
+        ? '<option value="">暂不选择导师（可选）</option>' + list.map((m) => `<option value="${m.id}">${MD.esc(m.displayName)}（${MD.esc(m.username)}）</option>`).join('')
+        : '<option value="">暂无导师（可不选择）</option>';
     } catch (e) {
       sel.innerHTML = '<option value="">导师列表加载失败</option>';
     }
@@ -2039,11 +2039,10 @@ tags: []
     if (!username) { msg.textContent = '请输入用户名'; return; }
     if (password.length < 6) { msg.textContent = '密码至少 6 位'; return; }
     if (password !== password2) { msg.textContent = '两次输入的密码不一致'; return; }
-    if (role === 'STUDENT' && !mentorId) { msg.textContent = '学生注册必须选择导师'; return; }
     try {
       const r = await API.post('/api/auth/register', {
         username, displayName, email, role, password,
-        mentorId: role === 'STUDENT' ? Number(mentorId) : null,
+        mentorId: (role === 'STUDENT' && mentorId) ? Number(mentorId) : null,
       });
       S.user = r.user;
       hideAuthScreen();
@@ -2167,7 +2166,7 @@ tags: []
           <select id="auRole"><option value="STUDENT">学生</option><option value="MENTOR">导师</option><option value="ADMIN">超级管理员</option></select>
         </div>
         <div class="field" id="auMentorField"><label>导师</label>
-          <select id="auMentor"><option value="">请选择导师</option>${mentors.map((m) => `<option value="${m.id}">${MD.esc(m.displayName)}（${MD.esc(m.username)}）</option>`).join('')}</select>
+          <select id="auMentor"><option value="">暂不选择导师（可选）</option>${mentors.map((m) => `<option value="${m.id}">${MD.esc(m.displayName)}（${MD.esc(m.username)}）</option>`).join('')}</select>
         </div>
       </div>
       <div class="field-row">
@@ -2183,7 +2182,7 @@ tags: []
         await API.post('/api/admin/users', {
           username: $('auUser').value.trim(), displayName: $('auName').value.trim(),
           role: $('auRole').value, password: $('auPass').value, email: $('auEmail').value.trim(),
-          mentorId: $('auRole').value === 'STUDENT' ? Number($('auMentor').value) : null,
+          mentorId: ($('auRole').value === 'STUDENT' && $('auMentor').value) ? Number($('auMentor').value) : null,
         });
         closeModal();
         toast('用户已创建', 'ok');

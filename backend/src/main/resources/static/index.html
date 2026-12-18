@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UIE 实验管理器</title>
-<link rel="stylesheet" href="/style.css?v=10">
+<title>实验管理器</title>
+<link rel="stylesheet" href="/style.css?v=11">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
 </head>
 <body>
@@ -13,11 +13,7 @@
 <div class="auth-screen" id="authScreen">
   <div class="auth-card">
     <div class="auth-brand">
-      <span class="brand-mark">UIE</span>
-      <div>
-        <h1>UIE 实验管理器</h1>
-        <p class="muted">多用户版 · 每位用户拥有独立的实验数据空间</p>
-      </div>
+      <h1>实验管理器</h1>
     </div>
     <div class="auth-tabs">
       <button type="button" class="auth-tab active" id="tabLogin" data-tab="login">登录</button>
@@ -28,7 +24,7 @@
       <div class="field"><label>密码</label><input id="loginPass" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
       <div class="auth-msg" id="loginMsg"></div>
       <button type="submit" class="btn primary auth-submit" id="btnLogin">登 录</button>
-      <p class="auth-hint muted">还没有账号？点上方「注册」。学生注册时需选择一位导师。</p>
+      <p class="auth-hint muted">还没有账号？点上方「注册」创建。</p>
     </form>
     <form id="registerForm" class="auth-form hidden" autocomplete="off">
       <div class="field"><label>用户名</label><input id="regUser" type="text" placeholder="3~20 位字母、数字或下划线"></div>
@@ -36,11 +32,11 @@
       <div class="field"><label>邮箱（可选）</label><input id="regEmail" type="email" placeholder="name@example.com"></div>
       <div class="field"><label>身份</label>
         <select id="regRole">
-          <option value="STUDENT">学生（可注册在导师名下）</option>
+          <option value="STUDENT">学生</option>
           <option value="MENTOR">导师（拥有自己的实验空间，并可查看学生进展）</option>
         </select>
       </div>
-      <div class="field" id="regMentorField"><label>选择导师</label>
+      <div class="field" id="regMentorField"><label>选择导师（可选）</label>
         <select id="regMentor"><option value="">加载中…</option></select>
       </div>
       <div class="field"><label>密码</label><input id="regPass" type="password" placeholder="至少 6 位" autocomplete="new-password"></div>
@@ -55,7 +51,6 @@
 <!-- ============================ 顶栏 ============================ -->
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark">UIE</span>
     <span class="brand-text">实验管理器</span>
   </div>
 
@@ -280,7 +275,7 @@
 <div class="toast-wrap" id="toastWrap"></div>
 
 <script src="/md.js?v=8"></script>
-<script src="/app.js?v=10"></script>
+<script src="/app.js?v=11"></script>
 <script src="/docrounds.js?v=1"></script>
 </body>
 </html>

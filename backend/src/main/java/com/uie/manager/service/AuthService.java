@@ -88,12 +88,14 @@ public class AuthService {
 
         Long mentorId = null;
         if (User.ROLE_STUDENT.equals(role)) {
+            // 学生可以挂在某位导师名下，也可以不选导师（均为合法情况）
             mentorId = toLong(body.get("mentorId"));
-            if (mentorId == null) throw ApiException.badRequest("学生注册必须选择一位导师");
-            User mentor = userRepo.findById(mentorId)
-                    .orElseThrow(() -> ApiException.badRequest("所选导师不存在"));
-            if (!mentor.isMentor()) throw ApiException.badRequest("所选用户不是导师");
-            if (!mentor.isEnabled()) throw ApiException.badRequest("所选导师已被停用");
+            if (mentorId != null) {
+                User mentor = userRepo.findById(mentorId)
+                        .orElseThrow(() -> ApiException.badRequest("所选导师不存在"));
+                if (!mentor.isMentor()) throw ApiException.badRequest("所选用户不是导师");
+                if (!mentor.isEnabled()) throw ApiException.badRequest("所选导师已被停用");
+            }
         }
 
         User u = new User();

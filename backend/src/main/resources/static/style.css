@@ -1,5 +1,5 @@
 /* ============================================================
- *  UIE 实验管理器 — 样式
+ *  实验管理器 — 样式
  * ============================================================ */
 :root {
   --bg:            #f6f7f9;
@@ -89,7 +89,7 @@ input, select, textarea { font-family: inherit; font-size: inherit; color: inher
   color: var(--accent);
   font-family: var(--mono);
 }
-.brand-text { font-size: 13px; color: var(--text-2); letter-spacing: .08em; }
+.brand-text { font-size: 16px; font-weight: 700; color: var(--text); letter-spacing: .04em; }
 
 .search-box {
   position: relative;
