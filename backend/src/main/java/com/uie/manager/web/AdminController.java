@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** 超级管理员：查看所有用户资料并管理（启停、重置密码、创建、删除）。 */
+/** 超级管理员管理账号、身份和师生归属。 */
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
@@ -38,10 +38,17 @@ public class AdminController {
         return auth.view(auth.adminCreate(body));
     }
 
+    @PostMapping("/users/{id}/role")
+    public Map<String, Object> setRole(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return auth.setRole(requireAdmin(), id, body);
+    }
+
     @PostMapping("/users/{id}/enabled")
     public Map<String, Object> setEnabled(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         User me = requireAdmin();
-        boolean enabled = Boolean.parseBoolean(String.valueOf(body.getOrDefault("enabled", true)));
+        if (!(body.get("enabled") instanceof Boolean enabled)) {
+            throw ApiException.badRequest("请指定是否启用账号");
+        }
         return auth.setEnabled(me, id, enabled);
     }
 

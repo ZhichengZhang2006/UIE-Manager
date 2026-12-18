@@ -90,7 +90,7 @@ public class AuthService {
         if (User.ROLE_STUDENT.equals(role)) {
             mentorId = toLong(body.get("mentorId"));
             if (mentorId == null) throw ApiException.badRequest("学生注册必须选择一位导师");
-            User mentor = userRepo.findById(mentorId)
+            User mentor = userRepo.lockUser(mentorId)
                     .orElseThrow(() -> ApiException.badRequest("所选导师不存在"));
             if (!mentor.isMentor()) throw ApiException.badRequest("所选用户不是导师");
             if (!mentor.isEnabled()) throw ApiException.badRequest("所选导师已被停用");
@@ -230,15 +230,60 @@ public class AuthService {
         return out;
     }
 
+    private Map<Long, User> accessRows(User admin, Long target, Long... mentors) {
+        List<Long> ids = new ArrayList<>(List.of(admin.getId(), target));
+        for (Long id : mentors) if (id != null) ids.add(id);
+        Map<Long, User> rows = new LinkedHashMap<>();
+        for (User user : userRepo.lockAccessRows(ids, target)) rows.put(user.getId(), user);
+        // 等待其他管理员提交后，按库中最新身份重新鉴权。
+        User actor = rows.get(admin.getId());
+        if (actor == null || !actor.isAdmin() || !actor.isEnabled()) {
+            throw new ApiException(403, "forbidden", "当前账号已没有管理权限");
+        }
+        if (!rows.containsKey(target)) throw ApiException.notFound("用户 " + target);
+        return rows;
+    }
+
+    private Long requireMentor(Map<Long, User> rows, Long id, Long target) {
+        User mentor = rows.get(id);
+        if (mentor == null || !mentor.isMentor() || !mentor.isEnabled() || id.equals(target)) {
+            throw ApiException.badRequest("请选择其他已启用的导师");
+        }
+        return id;
+    }
+
+    @Transactional
+    public Map<String, Object> setRole(User admin, Long userId, Map<String, Object> body) {
+        String role = str(body.get("role")).trim().toUpperCase(Locale.ROOT);
+        if (!ROLE_LABEL.containsKey(role)) throw ApiException.badRequest("请选择有效身份");
+        if (userId.equals(admin.getId())) throw ApiException.badRequest("不能修改自己的管理员身份");
+        Long mentorId = toLong(body.get("mentorId"));
+        Long transferId = toLong(body.get("transferMentorId"));
+        Map<Long, User> rows = accessRows(admin, userId, mentorId, transferId);
+        User u = rows.get(userId);
+        if (body.containsKey("currentRole") && !u.getRole().equals(body.get("currentRole"))) {
+            throw new ApiException(409, "role_changed", "该用户身份已变更，请刷新后重试");
+        }
+        Long nextMentor = User.ROLE_STUDENT.equals(role) ? requireMentor(rows, mentorId, userId) : null;
+        if (u.isMentor() && !User.ROLE_MENTOR.equals(role)) {
+            List<User> students = rows.values().stream().filter(s -> userId.equals(s.getMentorId())).toList();
+            if (!students.isEmpty()) {
+                if (transferId == null) throw ApiException.badRequest("请为名下学生指定接收导师");
+                Long receiver = requireMentor(rows, transferId, userId);
+                for (User student : students) student.setMentorId(receiver);
+            }
+        }
+        // 操作人必须是另一个已启用的管理员，变更后始终保留管理员。
+        u.setMentorId(nextMentor);
+        u.setRole(role);
+        return view(u);
+    }
+
     @Transactional
     public Map<String, Object> setEnabled(User admin, Long userId, boolean enabled) {
-        User u = userRepo.findById(userId)
-                .orElseThrow(() -> ApiException.notFound("用户 " + userId));
+        User u = accessRows(admin, userId).get(userId);
         if (u.getId().equals(admin.getId())) {
             throw ApiException.badRequest("不能停用当前登录的管理员账号");
-        }
-        if (!enabled && u.isAdmin() && userRepo.countByRoleAndEnabledTrue(User.ROLE_ADMIN) <= 1) {
-            throw ApiException.badRequest("系统至少需要保留一个可用的管理员账号");
         }
         u.setEnabled(enabled);
         userRepo.save(u);
@@ -250,7 +295,7 @@ public class AuthService {
         if (newPassword == null || newPassword.length() < 6 || newPassword.length() > 64) {
             throw ApiException.badRequest("密码长度需为 6~64 位");
         }
-        User u = userRepo.findById(userId)
+        User u = userRepo.lockUser(userId)
                 .orElseThrow(() -> ApiException.notFound("用户 " + userId));
         u.setPasswordHash(encoder.encode(newPassword));
         userRepo.save(u);
@@ -259,8 +304,7 @@ public class AuthService {
     /** 删除用户及其全部实验数据。管理员账号与仍有学生的导师不允许删除。 */
     @Transactional
     public void deleteUser(User admin, Long userId) {
-        User u = userRepo.findById(userId)
-                .orElseThrow(() -> ApiException.notFound("用户 " + userId));
+        User u = accessRows(admin, userId).get(userId);
         if (u.getId().equals(admin.getId())) throw ApiException.badRequest("不能删除当前登录的账号");
         if (u.isAdmin()) throw ApiException.badRequest("不能删除管理员账号");
         if (u.isMentor() && userRepo.countByMentorId(u.getId()) > 0) {
@@ -284,7 +328,7 @@ public class AuthService {
 
     private static Long toLong(Object o) {
         if (o == null) return null;
-        try { return (long) Double.parseDouble(String.valueOf(o)); }
+        try { return Long.valueOf(String.valueOf(o)); }
         catch (NumberFormatException e) { return null; }
     }
 }

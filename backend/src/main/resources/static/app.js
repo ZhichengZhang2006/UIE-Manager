@@ -1869,8 +1869,10 @@ tags: []
     $('registerForm').addEventListener('submit', doRegister);
     $('regRole').onchange = () => { $('regMentorField').style.display = $('regRole').value === 'STUDENT' ? '' : 'none'; };
     $('btnLogout').onclick = doLogout;
-    $('btnStudents').onclick = openStudents;
-    $('btnAdmin').onclick = openAdminPanel;
+    $('btnStudents').onclick = () => isAdmin() ? directory.open('students') : openStudents();
+    $('btnAdmin').onclick = () => directory.open('all');
+    window.addEventListener('hashchange', directory.route);
+    window.addEventListener('focus', syncIdentity);
     $('btnBackToMine').onclick = exitViewAs;
 
     $('btnTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
@@ -2055,6 +2057,14 @@ tags: []
         }
         return;
       }
+      if (directory.active()) {
+        if (e.key === 'Escape') directory.close();
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          $('adminSearch')?.focus();
+        }
+        return;
+      }
       const lightbox = document.querySelector('.lightbox');
       if (lightbox) {
         if (e.key === 'Escape') lightbox.remove();
@@ -2130,6 +2140,7 @@ tags: []
   }
 
   function showAuthScreen(msg) {
+    directory.reset();
     document.body.classList.add('signed-out');
     switchAuthTab('login');
     $('authScreen').classList.remove('hidden');
@@ -2153,6 +2164,8 @@ tags: []
     $('userRole').textContent = u ? (u.roleLabel || u.role) : '';
     $('userChip').classList.toggle('hidden', !u);
     $('btnStudents').classList.toggle('hidden', !(u && (u.role === 'MENTOR' || u.role === 'ADMIN')));
+    $('btnStudents').textContent = isAdmin() ? '学生管理' : '我的学生';
+    $('btnStudents').title = isAdmin() ? '管理全部学生和导师归属' : '查看名下学生的实验进展';
     $('btnAdmin').classList.toggle('hidden', !(u && u.role === 'ADMIN'));
     updateViewAsBar();
   }
@@ -2302,69 +2315,29 @@ tags: []
     });
   }
 
-  /* ---------------- 用户管理（超级管理员） ---------------- */
-  async function openAdminPanel() {
-    let users;
-    try { users = await API.get('/api/admin/users'); }
-    catch (e) { return toast('加载用户失败：' + e.message, 'err'); }
-    const rows = users.map((u) => `
-      <tr data-id="${u.id}">
-        <td><b>${MD.esc(u.displayName)}</b><div class="muted">@${MD.esc(u.username)}</div></td>
-        <td>${MD.esc(u.roleLabel || u.role)}</td>
-        <td>${MD.esc(u.mentorName || '—')}</td>
-        <td>${MD.esc(u.email || '—')}</td>
-        <td><span class="badge plain">${u.stats.projects} 课题</span> <span class="badge plain">${u.stats.versions} 版本</span> <span class="badge plain">${u.stats.branches} 分支</span></td>
-        <td>${u.enabled ? '<span class="badge ok">正常</span>' : '<span class="badge danger">已停用</span>'}</td>
-        <td class="admin-ops">
-          <button class="btn mini" data-op="view" data-id="${u.id}">查看数据</button>
-          ${u.id === S.user.id ? '' : `<button class="btn mini" data-op="toggle" data-id="${u.id}" data-enabled="${u.enabled ? '1' : '0'}">${u.enabled ? '停用' : '启用'}</button>`}
-          <button class="btn mini" data-op="pwd" data-id="${u.id}">重置密码</button>
-          ${u.id === S.user.id || u.role === 'ADMIN' ? '' : `<button class="btn mini danger" data-op="del" data-id="${u.id}">删除</button>`}
-        </td>
-      </tr>`).join('');
-    modal('用户管理', `
-      <div class="admin-toolbar">
-        <span class="muted">共 ${users.length} 个账号。管理员可查看任意用户的数据、启停账号或重置密码。</span>
-        <button class="btn sm primary" id="btnAdminAddUser">＋ 新建用户</button>
-      </div>
-      <table class="admin-table">
-        <thead><tr><th>用户</th><th>角色</th><th>导师</th><th>邮箱</th><th>数据规模</th><th>状态</th><th>操作</th></tr></thead>
-        <tbody>${rows}</tbody>
-      </table>
-    `, '<button class="btn" data-close>关闭</button>', true);
+  const directory = window.createUserDirectory({
+    API, modal, closeModal, toast, getUser: () => S.user, openAdminCreateUser,
+    view: u => u.id === S.user.id ? exitViewAs() : enterViewAs(u),
+  });
 
-    $('btnAdminAddUser').onclick = () => openAdminCreateUser();
-    $('modalBody').querySelectorAll('[data-op]').forEach((btn) => {
-      btn.onclick = async () => {
-        const id = Number(btn.dataset.id);
-        const u = users.find((x) => x.id === id);
-        if (!u) return;
-        try {
-          if (btn.dataset.op === 'view') {
-            enterViewAs(u);
-          } else if (btn.dataset.op === 'toggle') {
-            await API.post(`/api/admin/users/${id}/enabled`, { enabled: btn.dataset.enabled !== '1' });
-            toast('已更新账号状态', 'ok');
-            openAdminPanel();
-          } else if (btn.dataset.op === 'pwd') {
-            const pwd = prompt(`为 ${u.displayName}（${u.username}）设置新密码（至少 6 位）：`);
-            if (!pwd) return;
-            await API.post(`/api/admin/users/${id}/password`, { password: pwd });
-            toast('密码已重置', 'ok');
-          } else if (btn.dataset.op === 'del') {
-            if (!confirm(`确定删除用户 ${u.displayName}（@${u.username}）及其全部实验数据？此操作不可撤销。`)) return;
-            await API.del(`/api/admin/users/${id}`);
-            toast('用户已删除', 'ok');
-            openAdminPanel();
-          }
-        } catch (err) { toast(err.message, 'err'); }
-      };
-    });
+  // 当前会话在另一窗口被调整身份时，刷新入口并退出已失效的只读视图。
+  async function syncIdentity() {
+    const previous = S.user;
+    if (!previous) return;
+    let user;
+    try { ({ user } = await API.get('/api/auth/me')); } catch { return; }
+    if (previous !== S.user) return;
+    if (user?.id !== previous.id) return onAuthLost();
+    if (user.role === previous.role && user.mentorId === previous.mentorId) return;
+    S.user = user;
+    directory.close();
+    closeModal();
+    updateUserUI();
+    await exitViewAs();
+    toast('当前身份已更新为' + user.roleLabel);
   }
 
-  async function openAdminCreateUser() {
-    let mentors = [];
-    try { mentors = (await API.get('/api/auth/mentors')).mentors || []; } catch { /* ignore */ }
+  function openAdminCreateUser(role, mentors) {
     modal('新建用户', `
       <div class="field-row">
         <div class="field"><label>用户名</label><input type="text" id="auUser" placeholder="3~20 位字母、数字或下划线"></div>
@@ -2384,19 +2357,25 @@ tags: []
       </div>
       <div class="auth-msg" id="auMsg"></div>
     `, '<button class="btn" data-close>取消</button><button class="btn primary" id="auOk">创建</button>');
+    $('auRole').value = role || 'STUDENT';
     const syncField = () => { $('auMentorField').style.display = $('auRole').value === 'STUDENT' ? '' : 'none'; };
     $('auRole').onchange = syncField; syncField();
-    $('auOk').onclick = async () => {
+    $('auOk').onclick = async ({ currentTarget: button }) => {
+      button.disabled = true;
       try {
-        await API.post('/api/admin/users', {
+        const created = await API.post('/api/admin/users', {
           username: $('auUser').value.trim(), displayName: $('auName').value.trim(),
           role: $('auRole').value, password: $('auPass').value, email: $('auEmail').value.trim(),
           mentorId: $('auRole').value === 'STUDENT' ? Number($('auMentor').value) : null,
         });
+        if (!directory.active() || !button.isConnected) return;
         closeModal();
         toast('用户已创建', 'ok');
-        openAdminPanel();
-      } catch (err) { $('auMsg').textContent = err.message; }
+        if (role && created.role !== role) directory.open('all');
+        else directory.reload();
+      } catch (err) {
+        if (button.isConnected) $('auMsg').textContent = err.message;
+      } finally { button.disabled = false; }
     };
   }
 
@@ -2417,6 +2396,7 @@ tags: []
         return;
       }
     }
+    if (directory.route()) return;
     // 支持 URL 定位：#/<project>/<version>/<branch>
     if (location.hash) {
       try {

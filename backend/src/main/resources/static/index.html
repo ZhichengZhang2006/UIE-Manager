@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UIE 实验管理器</title>
 <link rel="stylesheet" href="/style.css?v=11">
+<link rel="stylesheet" href="/admin.css?v=1">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧪</text></svg>">
 </head>
 <body class="signed-out">
@@ -96,6 +97,8 @@
     </div>
   </div>
 </header>
+
+<main id="userDirectory" class="hidden" aria-labelledby="directoryTitle"></main>
 
 <!-- ============================ 只读查看提示条 ============================ -->
 <div class="viewas-bar hidden" id="viewAsBar">
@@ -289,7 +292,8 @@
 <div class="toast-wrap" id="toastWrap" role="status"></div>
 
 <script src="/md.js?v=11"></script>
-<script src="/app.js?v=11"></script>
+<script src="/admin.js?v=1"></script>
+<script src="/app.js?v=12"></script>
 <script src="/docrounds.js?v=11"></script>
 </body>
 </html>

@@ -140,7 +140,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const txt = await evalJs(`document.querySelector('.admin-table').textContent`);
   assert('用户列表含导师/学生角色与状态', txt.includes('导师') && txt.includes('学生') && txt.includes('已停用'), txt.slice(0, 80));
   await shoot('04-admin-users', 'fig-admin-users');
-  await evalJs(`document.querySelector('#modalClose').click()`);
+  await evalJs(`document.querySelector('#adminBack').click()`);
   await logout();
 
   // ---- 5) 公开注册（学生挂在导师名下） ----
