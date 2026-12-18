@@ -4,100 +4,102 @@
     "nodes": [
       {
         "id": "s",
-        "kind": "start",
         "label": "开始",
-        "w": 90,
-        "h": 40
+        "kind": "start"
       },
       {
-        "id": "a1",
-        "kind": "process",
-        "label": "组织实验结构\n课题→版本→分支",
-        "w": 220,
-        "h": 62
+        "id": "p1",
+        "label": "注册 / 登录",
+        "kind": "process"
       },
       {
-        "id": "a2",
-        "kind": "process",
-        "label": "编写并保存文档\n回填元数据",
-        "w": 220,
-        "h": 62
+        "id": "p2",
+        "label": "进入个人空间",
+        "kind": "process"
+      },
+      {
+        "id": "p3",
+        "label": "组织实验结构",
+        "kind": "process"
+      },
+      {
+        "id": "p4",
+        "label": "编写并保存文档",
+        "kind": "process"
       },
       {
         "id": "d1",
-        "kind": "decision",
         "label": "需要外部协作?",
-        "w": 170,
-        "h": 76
+        "kind": "decision"
       },
       {
-        "id": "b1",
-        "kind": "process",
-        "label": "中转站交接\n建单·验身·流转",
-        "w": 220,
-        "h": 62
+        "id": "p5",
+        "label": "中转站交接",
+        "kind": "process"
       },
       {
         "id": "d2",
-        "kind": "decision",
         "label": "继续迭代?",
-        "w": 150,
-        "h": 70
+        "kind": "decision"
       },
       {
-        "id": "c1",
-        "kind": "process",
-        "label": "检索 / 对比 / 导出",
-        "w": 220,
-        "h": 56
+        "id": "p6",
+        "label": "检索对比导出",
+        "kind": "process"
       },
       {
         "id": "e",
-        "kind": "end",
         "label": "结束",
-        "w": 90,
-        "h": 40
+        "kind": "end"
       }
     ],
     "edges": [
       {
         "from": "s",
-        "to": "a1"
+        "to": "p1"
       },
       {
-        "from": "a1",
-        "to": "a2"
+        "from": "p1",
+        "to": "p2"
       },
       {
-        "from": "a2",
+        "from": "p2",
+        "to": "p3"
+      },
+      {
+        "from": "p3",
+        "to": "p4"
+      },
+      {
+        "from": "p4",
         "to": "d1"
       },
       {
         "from": "d1",
-        "to": "b1",
+        "to": "p5",
         "label": "是"
       },
       {
         "from": "d1",
-        "to": "c1",
+        "to": "p6",
         "label": "否"
       },
       {
-        "from": "b1",
+        "from": "p5",
         "to": "d2"
       },
       {
         "from": "d2",
-        "to": "a2",
+        "to": "p4",
         "label": "是"
       },
       {
         "from": "d2",
-        "to": "c1",
+        "to": "p6",
         "label": "否"
       },
       {
-        "from": "c1",
+        "from": "p6",
         "to": "e"
       }
     ]

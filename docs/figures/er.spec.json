@@ -3,11 +3,95 @@
   "spec": {
     "entities": [
       {
+        "id": "user",
+        "label": "用户 app_user",
         "fields": [
           {
-            "key": "PK",
             "name": "id",
-            "type": "BIGINT"
+            "type": "BIGINT",
+            "key": "PK"
+          },
+          {
+            "name": "username",
+            "type": "VARCHAR(60)",
+            "key": "UK"
+          },
+          {
+            "name": "password_hash",
+            "type": "VARCHAR(100)"
+          },
+          {
+            "name": "role",
+            "type": "VARCHAR(20)"
+          },
+          {
+            "name": "mentor_id",
+            "type": "BIGINT",
+            "key": "FK"
+          }
+        ]
+      },
+      {
+        "id": "project",
+        "label": "课题 project",
+        "fields": [
+          {
+            "name": "id",
+            "type": "BIGINT",
+            "key": "PK"
+          },
+          {
+            "name": "owner_id",
+            "type": "BIGINT",
+            "key": "FK"
+          },
+          {
+            "name": "slug",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "title",
+            "type": "VARCHAR(200)"
+          }
+        ]
+      },
+      {
+        "id": "version",
+        "label": "版本 experiment_version",
+        "fields": [
+          {
+            "name": "id",
+            "type": "BIGINT",
+            "key": "PK"
+          },
+          {
+            "name": "project_id",
+            "type": "BIGINT",
+            "key": "FK"
+          },
+          {
+            "name": "slug",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "title",
+            "type": "VARCHAR(200)"
+          }
+        ]
+      },
+      {
+        "id": "branch",
+        "label": "分支 experiment_branch",
+        "fields": [
+          {
+            "name": "id",
+            "type": "BIGINT",
+            "key": "PK"
+          },
+          {
+            "name": "version_id",
+            "type": "BIGINT",
+            "key": "FK"
           },
           {
             "name": "slug",
@@ -18,99 +102,78 @@
             "type": "VARCHAR(200)"
           },
           {
-            "name": "content",
-            "type": "LONGTEXT"
+            "name": "metrics",
+            "type": "VARCHAR(1000)"
           }
-        ],
-        "id": "project",
-        "label": "课题 project"
+        ]
       },
       {
+        "id": "ticket",
+        "label": "工单 handoff_ticket",
         "fields": [
           {
-            "key": "PK",
             "name": "id",
-            "type": "BIGINT"
+            "type": "BIGINT",
+            "key": "PK"
           },
           {
-            "key": "FK",
-            "name": "project_id",
-            "type": "BIGINT"
-          },
-          {
-            "name": "slug",
-            "type": "VARCHAR(120)"
-          },
-          {
-            "name": "content",
-            "type": "LONGTEXT"
-          }
-        ],
-        "id": "version",
-        "label": "版本 version"
-      },
-      {
-        "fields": [
-          {
-            "key": "PK",
-            "name": "id",
-            "type": "BIGINT"
-          },
-          {
-            "key": "FK",
-            "name": "version_id",
-            "type": "BIGINT"
-          },
-          {
-            "name": "slug",
-            "type": "VARCHAR(120)"
-          },
-          {
-            "name": "content",
-            "type": "LONGTEXT"
-          }
-        ],
-        "id": "branch",
-        "label": "分支 branch"
-      },
-      {
-        "fields": [
-          {
-            "key": "PK",
-            "name": "id",
-            "type": "BIGINT"
+            "name": "owner_id",
+            "type": "BIGINT",
+            "key": "FK"
           },
           {
             "name": "ticket",
             "type": "VARCHAR(200)"
           },
           {
-            "name": "plan",
-            "type": "LONGTEXT"
+            "name": "model",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "branch",
+            "type": "VARCHAR(120)"
+          },
+          {
+            "name": "seq_no",
+            "type": "INT"
+          },
+          {
+            "name": "status",
+            "type": "VARCHAR(40)"
           }
-        ],
-        "id": "ticket",
-        "label": "工单 ticket"
+        ]
       }
     ],
     "relations": [
       {
+        "from": "user",
+        "to": "project",
         "cardinality": "1:N",
-        "from": "project",
-        "label": "包含",
-        "to": "version"
+        "label": "拥有"
       },
       {
+        "from": "project",
+        "to": "version",
         "cardinality": "1:N",
+        "label": "包含"
+      },
+      {
         "from": "version",
-        "label": "包含",
-        "to": "branch"
+        "to": "branch",
+        "cardinality": "1:N",
+        "label": "包含"
       },
       {
+        "from": "user",
+        "to": "ticket",
         "cardinality": "1:N",
+        "label": "发起"
+      },
+      {
         "from": "project",
-        "label": "对应",
-        "to": "ticket"
+        "to": "ticket",
+        "cardinality": "1:N",
+        "label": "逻辑对应"
       }
     ]
   }

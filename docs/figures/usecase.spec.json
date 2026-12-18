@@ -4,58 +4,101 @@
     "actors": [
       {
         "id": "a1",
-        "label": "研究者"
+        "label": "学生"
+      },
+      {
+        "id": "a2",
+        "label": "导师"
+      },
+      {
+        "id": "a3",
+        "label": "超级管理员"
       }
     ],
     "relations": [
       {
         "from": "a1",
-        "kind": "association",
         "to": "u1"
       },
       {
         "from": "a1",
-        "kind": "association",
         "to": "u2"
       },
       {
         "from": "a1",
-        "kind": "association",
         "to": "u3"
       },
       {
         "from": "a1",
-        "kind": "association",
         "to": "u4"
       },
       {
-        "from": "u4",
-        "kind": "include",
+        "from": "a1",
         "to": "u5"
+      },
+      {
+        "from": "a2",
+        "to": "u1"
+      },
+      {
+        "from": "a2",
+        "to": "u2"
+      },
+      {
+        "from": "a2",
+        "to": "u3"
+      },
+      {
+        "from": "a2",
+        "to": "u4"
+      },
+      {
+        "from": "a2",
+        "to": "u5"
+      },
+      {
+        "from": "a2",
+        "to": "u6"
+      },
+      {
+        "from": "a3",
+        "to": "u1"
+      },
+      {
+        "from": "a3",
+        "to": "u7"
       }
     ],
     "system": {
-      "label": "UIE 实验管理器",
+      "label": "实验管理器",
       "usecases": [
         {
           "id": "u1",
-          "label": "浏览实验结构"
+          "label": "注册 / 登录"
         },
         {
           "id": "u2",
-          "label": "编辑实验文档"
+          "label": "实验数据管理"
         },
         {
           "id": "u3",
-          "label": "检索与对比"
+          "label": "文档编写"
         },
         {
           "id": "u4",
-          "label": "登记中转回合"
+          "label": "检索与对比"
         },
         {
           "id": "u5",
-          "label": "核验方案哈希"
+          "label": "中转站交接"
+        },
+        {
+          "id": "u6",
+          "label": "查看学生进展"
+        },
+        {
+          "id": "u7",
+          "label": "用户管理"
         }
       ]
     }
