@@ -190,6 +190,16 @@ $$I(x) = J(x)\,t(x) + A\,(1 - t(x))$$
 3. 反解 `J` 时对分母做下限保护，抑制噪声放大
 4. 最后接一个轻量色彩校正网络修正残余偏色
 
+### 2.1 伪代码
+
+```text
+t = dark_channel_prior(I)
+t_R, t_G, t_B = refine_per_channel(t)
+A = mean(brightest_0.1pct(I))
+J = (I - A) / max(t, 0.1) + A
+J = color_correction_net(J)
+```
+
 ## 3. 结果
 
 | 子集 | PSNR | SSIM | UIQM |
@@ -680,14 +690,516 @@ p3["versions"][0]["branches"].append({
 
 projects.append(p3)
 
+# ============================================================
+# 用户与多用户示例数据
+# ============================================================
+import hashlib
+
+def plan_hash(text):
+    """与后端 Texts.planHash 一致：去掉 front matter、归一化后 sha256 前 12 位。"""
+    src = text.replace("\r\n", "\n")
+    if src.startswith("---\n"):
+        end = src.find("\n---", 4)
+        if end != -1:
+            body = src[end + 4:]
+            if body.startswith("\n"):
+                body = body[1:]
+        else:
+            body = src
+    else:
+        body = src
+    norm = "\n".join(line.rstrip() for line in body.split("\n")).strip()
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()[:12]
+
+def branch(slug, title, order, status, summary, body, metrics=None, tags=None, date=None, src=None, dataset=None):
+    m = dict(title=title, order=order, status=status, summary=summary, tags=tags or ["示例"])
+    if metrics:
+        m["metrics"] = metrics
+    if date:
+        m["date"] = date
+    if src:
+        m["src"] = src
+    if dataset:
+        m["dataset"] = dataset
+    return {"slug": slug, "content": fm(**m) + "\n\n" + body.strip() + "\n"}
+
+def version(slug, title, order, status, summary, body):
+    return {"slug": slug, "content": fm(title=title, order=order, status=status, summary=summary, tags=["示例"]) + "\n\n" + body.strip() + "\n"}
+
+def project(slug, owner, title, order, status, summary, body, versions):
+    return {"slug": slug, "owner": owner,
+            "content": fm(title=title, order=order, status=status, summary=summary, tags=["示例"], date="2026-11-20") + "\n\n" + body.strip() + "\n",
+            "versions": versions}
+
+# 原有三个课题归到王浩名下
+for p_ in projects:
+    p_["owner"] = "wanghao"
+
+# ---------- 沈静（陈静）的水母分割增强课题 ----------
+p4 = project(
+    "jellyfish-seg", "chenjing",
+    "水母目标分割增强（示例）", 1, "active",
+    "面向水母检测与分割任务的水下图像增强示例课题，演示学生独立的空间与共享增强策略。",
+    """
+# 水母目标分割增强（示例）
+
+> 这是陈静的示例课题。水母在蓝绿背景下对比度低，直接分割容易漏检。
+
+## 要解决的问题
+
+水母目标与背景颜色接近，分割网络在原始图像上的 mAP 较低。
+本课题尝试用增强作为预处理，观察是否能把分割指标拉上来。
+""",
+    [
+        version("v1.0-baseline", "1.0 · 基线增强", 1, "done", "先用经典算法建立基线。", """
+# 1.0 · 基线增强
+
+## 版本目标
+建立可复现的基线，后续改进都以它为参照。
+
+## 并行分支说明
+- `color-prior`：颜色先验增强
+- `edge-enhance`：边缘增强
+""", ) | {"branches": [
+            branch("color-prior", "A · 颜色先验增强", 1, "done", "用灰度世界假设做颜色恢复。",
+                   """
+# A · 颜色先验增强
+
+## 方法
+采用灰度世界假设校正偏色，再进行 CLAHE 提升局部对比度。
+
+## 结果
+
+| 指标 | 数值 |
+|---|---:|
+| mIoU | 0.712 |
+| Dice | 0.801 |
+""", metrics={"mIoU": "0.712", "Dice": "0.801"}, date="2026-11-21"),
+            branch("edge-enhance", "B · 边缘增强", 2, "done", "在颜色校正之后加强边缘细节。",
+                   """
+# B · 边缘增强
+
+## 方法
+使用拉普拉斯算子增强水母轮廓，再送入分割网络。
+
+## 结果
+
+| 指标 | 数值 |
+|---|---:|
+| mIoU | 0.734 |
+| Dice | 0.819 |
+""", metrics={"mIoU": "0.734", "Dice": "0.819"}, date="2026-11-23"),
+        ]},
+        version("v1.1-joint", "1.1 · 联合训练", 2, "active", "把增强网络与分割损失联合起来训练。", """
+# 1.1 · 联合训练
+
+## 版本目标
+让分割损失直接指导增强参数，减少人工设计的预处理分支。
+
+## 进行中的分支
+- `joint-train`：联合训练
+""", ) | {"branches": [
+            branch("joint-train", "C · 端到端联合训练", 1, "running", "增强网络 + 分割网络端到端优化。",
+                   """
+# C · 端到端联合训练
+
+## 当前进度
+完成数据加载与主干冻结实验，正在调整学习率。
+
+## 初步结果
+验证集 mIoU 0.741（尚未收敛）。
+""", metrics={"mIoU": "0.741"}, date="2026-12-01"),
+        ]},
+    ])
+projects.append(p4)
+
+# ---------- 刘洋的海草床复原课题 ----------
+p5 = project(
+    "seagrass-restore", "liuyang",
+    "海草床影像复原（示例）", 1, "active",
+    "面向海草床生态监测的水下影像复原示例课题。",
+    """
+# 海草床影像复原（示例）
+
+> 这是刘洋的示例课题。海草床颜色偏绿，复原时要避免过度校正导致植被失真。
+
+## 目标
+在保持海草颜色的前提下恢复对比度与清晰度。
+""",
+    [
+        version("v1.0-physical", "1.0 · 物理模型复原", 1, "done", "基于水下成像物理模型的复原。", """
+# 1.0 · 物理模型复原
+
+## 版本目标
+用物理模型建立基线。
+
+## 并行分支说明
+- `udcp`：UDCP 方法复现
+- `red-channel`：红通道补偿
+""", ) | {"branches": [
+            branch("udcp", "A · UDCP 复现", 1, "done", "复现 UDCP 的透射率估计流程。",
+                   """
+# A · UDCP 复现
+
+## 结果
+
+| 指标 | 数值 |
+|---|---:|
+| PSNR | 22.18 |
+| SSIM | 0.781 |
+""", metrics={"PSNR": "22.18", "SSIM": "0.781"}, date="2026-11-18"),
+            branch("red-channel", "B · 红通道补偿", 2, "done", "针对红通道衰减做线性补偿。",
+                   """
+# B · 红通道补偿
+
+## 结果
+
+| 指标 | 数值 |
+|---|---:|
+| PSNR | 23.05 |
+| SSIM | 0.803 |
+""", metrics={"PSNR": "23.05", "SSIM": "0.803"}, date="2026-11-19"),
+        ]},
+        version("v1.1-perceptual", "1.1 · 感知质量优化", 2, "active", "引入感知损失改善观感。", """
+# 1.1 · 感知质量优化
+
+## 版本目标
+在物理复原基础上加入感知损失，减轻结果发灰的问题。
+""", ) | {"branches": [
+            branch("perceptual-loss", "C · 感知损失约束", 1, "active", "加入感知损失，改善颜色与纹理。",
+                   """
+# C · 感知损失约束
+
+## 当前结果
+
+| 指标 | 数值 |
+|---|---:|
+| PSNR | 23.41 |
+| SSIM | 0.812 |
+| UIQM | 2.96 |
+""", metrics={"PSNR": "23.41", "SSIM": "0.812", "UIQM": "2.96"}, date="2026-12-02"),
+        ]},
+    ])
+projects.append(p5)
+
+# ---------- 赵雪的低照度水下增强课题 ----------
+p6 = project(
+    "lowlight-uie", "zhaoxue",
+    "低照度水下增强（示例）", 1, "active",
+    "面向夜间或深水低照度场景的水下图像增强示例课题。",
+    """
+# 低照度水下增强（示例）
+
+> 这是赵雪的示例课题。低照度条件下噪声与信号混杂，直接提亮会放大噪声。
+
+## 目标
+在抑制噪声的同时恢复可用的亮度与色彩。
+""",
+    [
+        version("v0.1-prototype", "0.1 · 原型验证", 1, "active", "先验证两条低照度增强路线的可行性。", """
+# 0.1 · 原型验证
+
+## 版本目标
+对 Retinex 类方法与零参考深度曲线估计方法做初步对比。
+
+## 并行分支说明
+- `retinex`：Retinex 分解
+- `zero-dce`：零参考曲线估计
+""", ) | {"branches": [
+            branch("retinex", "A · Retinex 分解", 1, "active", "多尺度 Retinex 提升亮度。",
+                   """
+# A · Retinex 分解
+
+## 初步结果
+
+| 指标 | 数值 |
+|---|---:|
+| 亮度提升 | 1.82x |
+| UIQM | 2.31 |
+""", metrics={"亮度提升": "1.82x", "UIQM": "2.31"}, date="2026-12-03"),
+            branch("zero-dce", "B · 零参考曲线估计", 2, "planned", "用零参考网络学习亮度调整曲线。",
+                   """
+# B · 零参考曲线估计
+
+## 状态
+计划中：等待算力资源占用结束后开始实验。
+""", metrics={"UIQM": "待测"}, date="2026-12-05"),
+        ]},
+    ])
+projects.append(p6)
+
+# ---------- 张伟导师的课题 ----------
+p7 = project(
+    "uie-survey", "zhangwei",
+    "水下增强评测基准综述（导师课题）", 1, "active",
+    "导师张伟的示例课题：梳理水下图像增强的评价指标与公开数据集。",
+    """
+# 水下增强评测基准综述（导师课题）
+
+> 这是导师张伟的示例课题，用于演示导师也有自己的实验管理空间。
+
+## 目标
+整理常用全参考/无参考指标，形成可复用的评测清单。
+""",
+    [
+        version("v1.0-taxonomy", "1.0 · 方法与指标分类", 1, "active", "建立方法分类与指标对照表。", """
+# 1.0 · 方法与指标分类
+
+## 版本目标
+整理主流方法的类别与对应的评价指标。
+
+## 并行分支说明
+- `method-taxonomy`：方法分类
+- `metric-review`：指标评述
+""", ) | {"branches": [
+            branch("method-taxonomy", "A · 方法分类体系", 1, "active", "按物理模型/学习式/混合式三类梳理方法。",
+                   """
+# A · 方法分类体系
+
+## 进展
+已完成物理模型类方法的整理，正在补充学习式方法。
+""", metrics={"已整理方法": "37"}, date="2026-11-28"),
+            branch("metric-review", "B · 评价指标评述", 2, "active", "对比 PSNR/SSIM/UIQM 等指标的适用边界。",
+                   """
+# B · 评价指标评述
+
+## 进展
+发现多个数据集上 SSIM 与主观打分相关性偏低，需要分场景讨论。
+""", metrics={"已评述指标": "6"}, date="2026-12-01"),
+        ]},
+    ])
+projects.append(p7)
+
+# ---------- 李敏导师的课题 ----------
+p8 = project(
+    "temporal-uie", "limin",
+    "视频水下增强时序一致性（导师课题）", 1, "active",
+    "导师李敏的示例课题：研究逐帧增强带来的闪烁问题。",
+    """
+# 视频水下增强时序一致性（导师课题）
+
+> 这是导师李敏的示例课题，用于演示导师自己的实验管理空间。
+
+## 目标
+比较逐帧增强与光流约束方法在时序一致性上的差异。
+""",
+    [
+        version("v1.0-frame", "1.0 · 逐帧与光流对比", 1, "active", "建立时序一致性的基线测量。", """
+# 1.0 · 逐帧与光流对比
+
+## 版本目标
+量化逐帧增强的闪烁程度，并验证光流约束是否缓解。
+
+## 并行分支说明
+- `frame-consistency`：逐帧一致性测量
+- `optical-flow`：光流约束
+""", ) | {"branches": [
+            branch("frame-consistency", "A · 逐帧一致性测量", 1, "active", "逐帧增强后计算相邻帧的时序误差。",
+                   """
+# A · 逐帧一致性测量
+
+## 初步结果
+
+| 指标 | 数值 |
+|---|---:|
+| 时序误差 | 0.084 |
+| 闪烁评分 | 0.61 |
+""", metrics={"时序误差": "0.084", "闪烁评分": "0.61"}, date="2026-11-29"),
+            branch("optical-flow", "B · 光流约束", 2, "done", "用光流一致性损失约束相邻帧增强结果。",
+                   """
+# B · 光流约束
+
+## 结果
+
+| 指标 | 数值 |
+|---|---:|
+| 时序误差 | 0.041 |
+| 闪烁评分 | 0.29 |
+""", metrics={"时序误差": "0.041", "闪烁评分": "0.29"}, date="2026-12-02"),
+        ]},
+    ])
+projects.append(p8)
+
+# ---------- 用户 ----------
+users = [
+    {"username": "admin", "password": "admin123", "displayName": "系统管理员", "role": "ADMIN", "email": "admin@uie.local"},
+    {"username": "zhangwei", "password": "123456", "displayName": "张伟 教授", "role": "MENTOR", "email": "zhangwei@uie.local"},
+    {"username": "limin", "password": "123456", "displayName": "李敏 教授", "role": "MENTOR", "email": "limin@uie.local"},
+    {"username": "wanghao", "password": "123456", "displayName": "王浩", "role": "STUDENT", "mentor": "zhangwei", "email": "wanghao@uie.local"},
+    {"username": "chenjing", "password": "123456", "displayName": "陈静", "role": "STUDENT", "mentor": "zhangwei", "email": "chenjing@uie.local"},
+    {"username": "liuyang", "password": "123456", "displayName": "刘洋", "role": "STUDENT", "mentor": "limin", "email": "liuyang@uie.local"},
+    {"username": "zhaoxue", "password": "123456", "displayName": "赵雪", "role": "STUDENT", "mentor": "limin", "email": "zhaoxue@uie.local"},
+    {"username": "sunqi", "password": "123456", "displayName": "孙琦", "role": "STUDENT", "mentor": "limin", "email": "sunqi@uie.local", "enabled": False},
+]
+
+# ---------- 中转站示例工单 ----------
+tickets = []
+
+# 1) 王浩：散射感知分支，方案/报告/分析齐全，验身通过，状态 TO_WEB
+plan1 = fm(title="散射模型按通道处理", order=1, date="2026-11-25") + """
+
+## 目标
+把水下成像模型的透射率按 R/G/B 三个通道分别估计，替代统一增益。
+
+## 步骤
+1. 暗通道粗估透射率
+2. 按通道精修 t_R / t_G / t_B
+3. 背景光去白点保护
+4. 反解 J 并做噪声抑制
+"""
+h1 = plan_hash(plan1)
+report1 = fm(title="散射感知联合复原实验报告", plan_hash=h1, date="2026-11-28") + """
+
+## 结果
+- 浑浊子集 PSNR 32.99，SSIM 0.929
+- 清水子集 PSNR 25.12，略低于基线 25.84
+
+## 结论
+散射建模在浑浊场景有效，但清水场景会引入估计误差。
+"""
+review1 = fm(title="分析与下一步", order=1, date="2026-11-29") + """
+
+## 结论
+按浑浊程度决定是否启用散射建模。下一步实现浑浊度分档路由。
+"""
+tickets.append({
+    "owner": "wanghao", "model": "coral-net", "branch": "scatter-aware",
+    "branchPath": "projects/coral-net/v1.0-color/branches/scatter-aware.md",
+    "seq": 1, "status": "TO_WEB", "archived": False,
+    "plan": plan1, "report": report1, "review": review1,
+})
+
+# 2) 王浩：浑浊度路由分支，只有方案，状态 TO_DESKTOP
+plan2 = fm(title="浑浊度分档路由方案", order=1, date="2026-12-02") + """
+
+## 目标
+用轻量分类器判断输入属于清水还是浑浊，再选择增强路径。
+
+## 特征
+- 蓝红通道均值比
+- 暗通道均值
+- 灰度标准差
+
+## 验收
+路由准确率不低于 0.90，附加耗时不超过 2ms/张。
+"""
+tickets.append({
+    "owner": "wanghao", "model": "coral-net", "branch": "turbidity-router",
+    "branchPath": "projects/coral-net/v2.0-downstream/branches/turbidity-router.md",
+    "seq": 1, "status": "TO_DESKTOP", "archived": False,
+    "plan": plan2, "report": "", "review": "",
+})
+
+# 3) 王浩：颜色一致性分支，报告哈希不符（演示标红提醒），状态 DESKTOP_DONE
+plan3 = fm(title="颜色一致性约束方案", order=1, date="2026-11-20") + """
+
+## 目标
+在暗通道结果上增加 Lab 空间的颜色约束，抑制偏灰。
+
+## 损失
+L1 + λ_color * L_color + λ_struct * L_struct
+"""
+report3 = fm(title="颜色一致性实验报告", plan_hash="deadbeef1234", date="2026-11-24") + """
+
+## 结果
+PSNR 22.03，SSIM 0.796，对比度增益 1.44。
+"""
+tickets.append({
+    "owner": "wanghao", "model": "shallow-restore", "branch": "gray-fix",
+    "branchPath": "projects/shallow-restore/v0.2-color-constraint/branches/gray-fix.md",
+    "seq": 1, "status": "DESKTOP_DONE", "archived": False,
+    "plan": plan3, "report": report3, "review": "",
+})
+
+# 4) 陈静：联合训练分支，只有方案，状态 TO_DESKTOP
+plan4 = fm(title="端到端联合训练方案", order=1, date="2026-12-03") + """
+
+## 目标
+冻结分割主干，训练增强网络，再小学习率联合微调。
+
+## 对照
+与颜色先验增强、边缘增强两条分支比较 mIoU。
+"""
+tickets.append({
+    "owner": "chenjing", "model": "jellyfish-seg", "branch": "joint-train",
+    "branchPath": "projects/jellyfish-seg/v1.1-joint/branches/joint-train.md",
+    "seq": 1, "status": "TO_DESKTOP", "archived": False,
+    "plan": plan4, "report": "", "review": "",
+})
+
+# 5) 刘洋：感知损失分支，三件齐全，已归档
+plan5 = fm(title="感知损失约束方案", order=1, date="2026-11-30") + """
+
+## 目标
+在物理复原后加入感知损失，改善发灰与纹理模糊。
+
+## 指标
+PSNR、SSIM、UIQM 三项同时记录。
+"""
+h5 = plan_hash(plan5)
+report5 = fm(title="感知损失实验报告", plan_hash=h5, date="2026-12-02") + """
+
+## 结果
+PSNR 23.41，SSIM 0.812，UIQM 2.96，较基线全面小幅提升。
+"""
+review5 = fm(title="分析与下一步", order=1, date="2026-12-04") + """
+
+## 结论
+感知损失有效，但 PSNR 提升有限，建议同步报告 UIQM 并做主观对比。
+"""
+tickets.append({
+    "owner": "liuyang", "model": "seagrass-restore", "branch": "perceptual-loss",
+    "branchPath": "projects/seagrass-restore/v1.1-perceptual/branches/perceptual-loss.md",
+    "seq": 1, "status": "ARCHIVED", "archived": True,
+    "plan": plan5, "report": report5, "review": review5,
+})
+
+# 6) 张伟导师：指标评述分支，只有方案，状态 TO_DESKTOP
+plan6 = fm(title="评价指标评述计划", order=1, date="2026-12-01") + """
+
+## 目标
+梳理 PSNR/SSIM/UIQM/CIEDE2000 等指标的适用边界，并给出分场景推荐。
+
+## 产出
+一份指标对照表与一页总结。
+"""
+tickets.append({
+    "owner": "zhangwei", "model": "uie-survey", "branch": "metric-review",
+    "branchPath": "projects/uie-survey/v1.0-taxonomy/branches/metric-review.md",
+    "seq": 1, "status": "TO_DESKTOP", "archived": False,
+    "plan": plan6, "report": "", "review": "",
+})
+
+# 7) 李敏导师：逐帧一致性分支，方案+报告，状态 DESKTOP_DONE
+plan7 = fm(title="逐帧一致性测量方案", order=1, date="2026-11-29") + """
+
+## 目标
+度量逐帧增强的闪烁程度，并验证光流约束的改善幅度。
+
+## 指标
+相邻帧时序误差与闪烁评分。
+"""
+report7 = fm(title="逐帧一致性测量报告", plan_hash=plan_hash(plan7), date="2026-12-02") + """
+
+## 结果
+逐帧时序误差 0.084，光流约束后降至 0.041；闪烁评分从 0.61 降到 0.29。
+"""
+tickets.append({
+    "owner": "limin", "model": "temporal-uie", "branch": "frame-consistency",
+    "branchPath": "projects/temporal-uie/v1.0-frame/branches/frame-consistency.md",
+    "seq": 1, "status": "DESKTOP_DONE", "archived": False,
+    "plan": plan7, "report": report7, "review": "",
+})
+
 # ---------- 输出 ----------
-out = {"wipe": True, "projects": projects}
-base = os.path.dirname(os.path.abspath(__file__))
+out = {"wipe": True, "users": users, "projects": projects, "tickets": tickets}
+base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 target = os.path.join(base, "backend", "src", "main", "resources", "seed", "experiments.json")
 os.makedirs(os.path.dirname(target), exist_ok=True)
 with open(target, "w", encoding="utf-8") as f:
     json.dump(out, f, ensure_ascii=False, indent=2)
 print("WROTE", target)
-print("projects", len(projects),
+print("users", len(users), "projects", len(projects),
       "versions", sum(len(p["versions"]) for p in projects),
-      "branches", sum(len(v["branches"]) for p in projects for v in p["versions"]))
+      "branches", sum(len(v["branches"]) for p in projects for v in p["versions"]),
+      "tickets", len(tickets))

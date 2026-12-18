@@ -10,19 +10,23 @@ import java.util.Optional;
 
 public interface HandoffTicketRepository extends JpaRepository<HandoffTicket, Long> {
 
-    Optional<HandoffTicket> findByTicket(String ticket);
+    Optional<HandoffTicket> findByOwnerIdAndTicket(Long ownerId, String ticket);
 
-    boolean existsByTicket(String ticket);
+    boolean existsByOwnerIdAndTicket(Long ownerId, String ticket);
 
-    List<HandoffTicket> findByArchivedFalseOrderByModelAscSeqDesc();
+    List<HandoffTicket> findByOwnerIdAndArchivedFalseOrderByModelAscSeqDesc(Long ownerId);
 
-    List<HandoffTicket> findByArchivedTrueOrderByModelAscSeqDesc();
+    List<HandoffTicket> findByOwnerIdAndArchivedTrueOrderByModelAscSeqDesc(Long ownerId);
 
-    List<HandoffTicket> findByBranchPathOrderBySeqAsc(String branchPath);
+    List<HandoffTicket> findByOwnerId(Long ownerId);
 
-    List<HandoffTicket> findByModelAndBranchOrderBySeqAsc(String model, String branch);
+    long countByOwnerId(Long ownerId);
 
     @Modifying
     @Transactional
-    void deleteByTicket(String ticket);
+    void deleteByOwnerId(Long ownerId);
+
+    @Modifying
+    @Transactional
+    void deleteByOwnerIdAndTicket(Long ownerId, String ticket);
 }

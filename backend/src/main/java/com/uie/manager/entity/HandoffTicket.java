@@ -8,12 +8,16 @@ import java.time.Instant;
  */
 @Entity
 @Table(name = "handoff_ticket",
-        uniqueConstraints = @UniqueConstraint(columnNames = "ticket"))
+        uniqueConstraints = @UniqueConstraint(columnNames = {"owner_id", "ticket"}))
 public class HandoffTicket {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** 所属用户（数据隔离键） */
+    @Column(name = "owner_id", nullable = false)
+    private Long ownerId;
 
     /** <模型>__<分支短名>__<三位回合号> */
     @Column(nullable = false, length = 200)
@@ -63,6 +67,9 @@ public class HandoffTicket {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Long getOwnerId() { return ownerId; }
+    public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
 
     public String getTicket() { return ticket; }
     public void setTicket(String ticket) { this.ticket = ticket; }

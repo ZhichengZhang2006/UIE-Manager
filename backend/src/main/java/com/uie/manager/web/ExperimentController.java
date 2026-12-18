@@ -3,13 +3,13 @@ package com.uie.manager.web;
 import com.uie.manager.entity.ExperimentBranch;
 import com.uie.manager.entity.ExperimentVersion;
 import com.uie.manager.entity.Project;
+import com.uie.manager.service.AuthContext;
 import com.uie.manager.service.ExperimentService;
-import com.uie.manager.support.FrontMatter;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
 
-/** 课题 / 版本 / 分支的结构化 CRUD。 */
+/** 课题 / 版本 / 分支的结构化 CRUD（只作用于当前登录用户自己的数据）。 */
 @RestController
 @RequestMapping("/api")
 public class ExperimentController {
@@ -20,23 +20,27 @@ public class ExperimentController {
         this.service = service;
     }
 
+    private Long owner() {
+        return AuthContext.ownerId();
+    }
+
     /* ---------------- 课题 ---------------- */
 
     @GetMapping("/projects")
     public List<Map<String, Object>> listProjects() {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (Project p : service.listProjects()) out.add(projectView(p));
+        for (Project p : service.listProjects(owner())) out.add(projectView(p));
         return out;
     }
 
     @GetMapping("/projects/{slug}")
     public Map<String, Object> getProject(@PathVariable String slug) {
-        return projectView(service.getProject(slug));
+        return projectView(service.getProject(owner(), slug));
     }
 
     @PostMapping("/projects")
     public Map<String, Object> createProject(@RequestBody Map<String, Object> b) {
-        Project p = service.createProject(
+        Project p = service.createProject(owner(),
                 str(b.get("slug")), str(b.get("title")), str(b.get("summary")),
                 str(b.get("status")), str(b.get("tags")), toInt(b.get("order")), str(b.get("content")));
         return projectView(p);
@@ -44,12 +48,12 @@ public class ExperimentController {
 
     @PatchMapping("/projects/{slug}")
     public Map<String, Object> updateProject(@PathVariable String slug, @RequestBody Map<String, Object> b) {
-        return projectView(service.updateProject(slug, b));
+        return projectView(service.updateProject(owner(), slug, b));
     }
 
     @DeleteMapping("/projects/{slug}")
     public Map<String, Object> deleteProject(@PathVariable String slug) {
-        service.deleteProject(slug);
+        service.deleteProject(owner(), slug);
         return Map.of("ok", true);
     }
 
@@ -58,13 +62,13 @@ public class ExperimentController {
     @GetMapping("/projects/{slug}/versions")
     public List<Map<String, Object>> listVersions(@PathVariable String slug) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (ExperimentVersion v : service.listVersions(slug)) out.add(versionView(v));
+        for (ExperimentVersion v : service.listVersions(owner(), slug)) out.add(versionView(v));
         return out;
     }
 
     @PostMapping("/projects/{slug}/versions")
     public Map<String, Object> createVersion(@PathVariable String slug, @RequestBody Map<String, Object> b) {
-        ExperimentVersion v = service.createVersion(slug, str(b.get("slug")), str(b.get("title")),
+        ExperimentVersion v = service.createVersion(owner(), slug, str(b.get("slug")), str(b.get("title")),
                 str(b.get("summary")), str(b.get("status")), toInt(b.get("order")), str(b.get("content")));
         return versionView(v);
     }
@@ -72,12 +76,12 @@ public class ExperimentController {
     @PatchMapping("/projects/{slug}/versions/{vslug}")
     public Map<String, Object> updateVersion(@PathVariable String slug, @PathVariable String vslug,
                                              @RequestBody Map<String, Object> b) {
-        return versionView(service.updateVersion(slug, vslug, b));
+        return versionView(service.updateVersion(owner(), slug, vslug, b));
     }
 
     @DeleteMapping("/projects/{slug}/versions/{vslug}")
     public Map<String, Object> deleteVersion(@PathVariable String slug, @PathVariable String vslug) {
-        service.deleteVersion(slug, vslug);
+        service.deleteVersion(owner(), slug, vslug);
         return Map.of("ok", true);
     }
 
@@ -86,14 +90,14 @@ public class ExperimentController {
     @GetMapping("/projects/{slug}/versions/{vslug}/branches")
     public List<Map<String, Object>> listBranches(@PathVariable String slug, @PathVariable String vslug) {
         List<Map<String, Object>> out = new ArrayList<>();
-        for (ExperimentBranch b : service.listBranches(slug, vslug)) out.add(branchView(b));
+        for (ExperimentBranch b : service.listBranches(owner(), slug, vslug)) out.add(branchView(b));
         return out;
     }
 
     @PostMapping("/projects/{slug}/versions/{vslug}/branches")
     public Map<String, Object> createBranch(@PathVariable String slug, @PathVariable String vslug,
                                             @RequestBody Map<String, Object> b) {
-        ExperimentBranch br = service.createBranch(slug, vslug, str(b.get("slug")), str(b.get("title")),
+        ExperimentBranch br = service.createBranch(owner(), slug, vslug, str(b.get("slug")), str(b.get("title")),
                 str(b.get("summary")), str(b.get("status")), toInt(b.get("order")),
                 str(b.get("content")), b);
         return branchView(br);
@@ -102,13 +106,13 @@ public class ExperimentController {
     @PatchMapping("/projects/{slug}/versions/{vslug}/branches/{bslug}")
     public Map<String, Object> updateBranch(@PathVariable String slug, @PathVariable String vslug,
                                             @PathVariable String bslug, @RequestBody Map<String, Object> b) {
-        return branchView(service.updateBranch(slug, vslug, bslug, b));
+        return branchView(service.updateBranch(owner(), slug, vslug, bslug, b));
     }
 
     @DeleteMapping("/projects/{slug}/versions/{vslug}/branches/{bslug}")
     public Map<String, Object> deleteBranch(@PathVariable String slug, @PathVariable String vslug,
                                             @PathVariable String bslug) {
-        service.deleteBranch(slug, vslug, bslug);
+        service.deleteBranch(owner(), slug, vslug, bslug);
         return Map.of("ok", true);
     }
 

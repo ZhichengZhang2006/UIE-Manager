@@ -13,7 +13,7 @@ import java.util.*;
 
 /**
  * 目录树装配 + 文档读写 + 全文搜索。
- * 对应原 Node 版 server.js 的 buildTree / search / doc 系列路由。
+ * 所有操作都按 ownerId 做数据隔离：user 只能看到/修改自己的数据。
  */
 @Service
 public class DocumentService {
@@ -38,8 +38,8 @@ public class DocumentService {
     /* ============================================================ */
 
     @Transactional(readOnly = true)
-    public Map<String, Object> buildTree() {
-        List<Project> projects = projectRepo.findAllByOrderByOrderNoAscTitleAsc();
+    public Map<String, Object> buildTree(Long ownerId) {
+        List<Project> projects = projectRepo.findByOwnerIdOrderByOrderNoAscTitleAsc(ownerId);
         List<Map<String, Object>> outProjects = new ArrayList<>();
 
         for (Project p : projects) {
@@ -148,10 +148,10 @@ public class DocumentService {
     /* 文档读取                                                      */
     /* ============================================================ */
 
-    /** 按逻辑路径读文档，返回 path/content/mtime。 */
+    /** 按逻辑路径读文档，返回 path/content/mtime。仅能读取 ownerId 自己的数据。 */
     @Transactional(readOnly = true)
-    public Map<String, Object> readDoc(String path) {
-        DocRef ref = resolve(path);
+    public Map<String, Object> readDoc(Long ownerId, String path) {
+        DocRef ref = resolve(ownerId, path);
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("path", ref.path());
         out.put("content", ref.content());
@@ -160,9 +160,9 @@ public class DocumentService {
     }
 
     @Transactional(readOnly = true)
-    public boolean docExists(String path) {
+    public boolean docExists(Long ownerId, String path) {
         try {
-            resolve(path);
+            resolve(ownerId, path);
             return true;
         } catch (RuntimeException e) {
             return false;
@@ -171,16 +171,16 @@ public class DocumentService {
 
     public record DocRef(String path, String content, long mtimeMillis) {}
 
-    /** 把 projects/<p>[/<v>[/branches/<b>.md]] 映射到实体。 */
+    /** 把 projects/<p>[/<v>[/branches/<b>.md]] 映射到实体，并校验归属。 */
     @Transactional(readOnly = true)
-    public DocRef resolve(String rawPath) {
+    public DocRef resolve(Long ownerId, String rawPath) {
         String path = normalizePath(rawPath);
         String[] seg = path.split("/");
         if (seg.length < 2 || !"projects".equals(seg[0])) {
             throw com.uie.manager.web.ApiException.badRequest("非法路径: " + rawPath);
         }
         String pSlug = seg[1];
-        Project p = projectRepo.findBySlug(pSlug)
+        Project p = projectRepo.findByOwnerIdAndSlug(ownerId, pSlug)
                 .orElseThrow(() -> com.uie.manager.web.ApiException.notFound("课题 " + pSlug));
 
         // projects/<p>/project.md
@@ -231,42 +231,58 @@ public class DocumentService {
     }
 
     /* ============================================================ */
-    /* 文档写入                                                      */
+    /* 文档写入（新建课题/版本/分支也走这里，自动补齐缺失的上级节点）   */
     /* ============================================================ */
 
     @Transactional
-    public Map<String, Object> writeDoc(String rawPath, String content) {
+    public Map<String, Object> writeDoc(Long ownerId, String rawPath, String content) {
         String path = normalizePath(rawPath);
         String[] seg = path.split("/");
         if (seg.length < 3 || !"projects".equals(seg[0])) {
             throw com.uie.manager.web.ApiException.badRequest("非法路径: " + rawPath);
         }
-        Project p = projectRepo.findBySlug(seg[1])
-                .orElseThrow(() -> com.uie.manager.web.ApiException.notFound("课题 " + seg[1]));
+        String pSlug = seg[1];
+        Project p = projectRepo.findByOwnerIdAndSlug(ownerId, pSlug).orElse(null);
 
         if (seg.length == 3 && "project.md".equals(seg[2])) {
-            // 走服务的保存入口，确保 front matter 被回填到列
+            if (p == null) {
+                p = experimentService.createProject(ownerId, pSlug, pSlug, "", "active", "", null, content);
+                return Map.of("ok", true, "path", path, "mtime", toMillis(p.getUpdatedAt()));
+            }
             experimentService.saveProjectContent(p, content);
             return Map.of("ok", true, "path", path, "mtime", toMillis(p.getUpdatedAt()));
         }
+        if (p == null) {
+            throw com.uie.manager.web.ApiException.notFound("课题 " + pSlug);
+        }
 
-        ExperimentVersion v = versionRepo.findByProjectIdAndSlug(p.getId(), seg[2])
-                .orElseThrow(() -> com.uie.manager.web.ApiException.notFound("版本 " + seg[2]));
+        String vSlug = seg[2];
+        ExperimentVersion v = versionRepo.findByProjectIdAndSlug(p.getId(), vSlug).orElse(null);
 
         if (seg.length == 4 && "version.md".equals(seg[3])) {
+            if (v == null) {
+                v = experimentService.createVersion(ownerId, p.getSlug(), vSlug, vSlug, "", "active", null, content);
+                return Map.of("ok", true, "path", path, "mtime", toMillis(v.getUpdatedAt()));
+            }
             experimentService.saveVersionContent(v, content);
             return Map.of("ok", true, "path", path, "mtime", toMillis(v.getUpdatedAt()));
         }
+        if (v == null) {
+            throw com.uie.manager.web.ApiException.notFound("版本 " + vSlug);
+        }
 
         String bSlug = (seg.length == 5 && "branches".equals(seg[3])) ? stripMd(seg[4]) : stripMd(seg[3]);
-        ExperimentBranch b = branchRepo.findByVersionIdAndSlug(v.getId(), bSlug)
-                .orElseThrow(() -> com.uie.manager.web.ApiException.notFound("分支 " + bSlug));
+        ExperimentBranch b = branchRepo.findByVersionIdAndSlug(v.getId(), bSlug).orElse(null);
+        if (b == null) {
+            b = experimentService.createBranch(ownerId, p.getSlug(), v.getSlug(), bSlug, bSlug, "", "active", null, content, null);
+            return Map.of("ok", true, "path", path, "mtime", toMillis(b.getUpdatedAt()));
+        }
         experimentService.saveBranchContent(b, content);
         return Map.of("ok", true, "path", path, "mtime", toMillis(b.getUpdatedAt()));
     }
 
     @Transactional
-    public void deleteDoc(String rawPath) {
+    public void deleteDoc(Long ownerId, String rawPath) {
         String path = normalizePath(rawPath);
         String[] seg = path.split("/");
         if (seg.length == 4 && "version.md".equals(seg[3])) {
@@ -277,7 +293,7 @@ public class DocumentService {
         }
         if (seg.length < 3) throw com.uie.manager.web.ApiException.badRequest("非法路径: " + rawPath);
 
-        Project p = projectRepo.findBySlug(seg[1])
+        Project p = projectRepo.findByOwnerIdAndSlug(ownerId, seg[1])
                 .orElseThrow(() -> com.uie.manager.web.ApiException.notFound("课题 " + seg[1]));
         ExperimentVersion v = versionRepo.findByProjectIdAndSlug(p.getId(), seg[2])
                 .orElseThrow(() -> com.uie.manager.web.ApiException.notFound("版本 " + seg[2]));
@@ -292,45 +308,38 @@ public class DocumentService {
     /* ============================================================ */
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> search(String query) {
+    public List<Map<String, Object>> search(Long ownerId, String query) {
         String q = query == null ? "" : query.trim();
         if (q.isEmpty()) return List.of();
         String needle = q.toLowerCase();
         List<Map<String, Object>> hits = new ArrayList<>();
 
-        for (Project p : projectRepo.findAll()) {
+        for (Project p : projectRepo.findByOwnerIdOrderByOrderNoAscTitleAsc(ownerId)) {
             String body = p.getContent() == null ? "" : p.getContent();
             String title = p.getTitle() == null ? p.getSlug() : p.getTitle();
             List<String> sn = snippets(body, needle);
             if (!sn.isEmpty() || title.toLowerCase().contains(needle)) {
-                hits.add(hit("projects/" + p.getSlug() + "/project.md", title,
-                        "课题说明", sn));
+                hits.add(hit("projects/" + p.getSlug() + "/project.md", title, "课题说明", sn));
             }
-        }
-        for (ExperimentVersion v : versionRepo.findAll()) {
-            Project p = projectRepo.findById(v.getProjectId()).orElse(null);
-            if (p == null) continue;
-            String body = v.getContent() == null ? "" : v.getContent();
-            String title = v.getTitle() == null ? v.getSlug() : v.getTitle();
-            List<String> sn = snippets(body, needle);
-            if (!sn.isEmpty() || title.toLowerCase().contains(needle)) {
-                hits.add(hit("projects/" + p.getSlug() + "/" + v.getSlug() + "/version.md", title,
-                        p.getTitle() + " · 版本说明", sn));
-            }
-        }
-        for (ExperimentBranch b : branchRepo.findAll()) {
-            ExperimentVersion v = versionRepo.findById(b.getVersionId()).orElse(null);
-            if (v == null) continue;
-            Project p = projectRepo.findById(v.getProjectId()).orElse(null);
-            if (p == null) continue;
-            String body = b.getContent() == null ? "" : b.getContent();
-            String title = b.getTitle() == null ? b.getSlug() : b.getTitle();
-            List<String> sn = snippets(body, needle);
-            if (!sn.isEmpty() || title.toLowerCase().contains(needle)) {
-                String path = b.getDocPath() != null && !b.getDocPath().isEmpty()
-                        ? b.getDocPath()
-                        : defaultBranchPath(p.getSlug(), v.getSlug(), b.getSlug());
-                hits.add(hit(path, title, p.getTitle() + " · " + v.getTitle(), sn));
+            for (ExperimentVersion v : versionRepo.findByProjectIdOrderByOrderNoAscTitleAsc(p.getId())) {
+                String vbody = v.getContent() == null ? "" : v.getContent();
+                String vtitle = v.getTitle() == null ? v.getSlug() : v.getTitle();
+                List<String> vsn = snippets(vbody, needle);
+                if (!vsn.isEmpty() || vtitle.toLowerCase().contains(needle)) {
+                    hits.add(hit("projects/" + p.getSlug() + "/" + v.getSlug() + "/version.md", vtitle,
+                            p.getTitle() + " · 版本说明", vsn));
+                }
+                for (ExperimentBranch b : branchRepo.findByVersionIdOrderByOrderNoAscTitleAsc(v.getId())) {
+                    String bbody = b.getContent() == null ? "" : b.getContent();
+                    String btitle = b.getTitle() == null ? b.getSlug() : b.getTitle();
+                    List<String> bsn = snippets(bbody, needle);
+                    if (!bsn.isEmpty() || btitle.toLowerCase().contains(needle)) {
+                        String path = b.getDocPath() != null && !b.getDocPath().isEmpty()
+                                ? b.getDocPath()
+                                : defaultBranchPath(p.getSlug(), v.getSlug(), b.getSlug());
+                        hits.add(hit(path, btitle, p.getTitle() + " · " + v.getTitle(), bsn));
+                    }
+                }
             }
         }
         return hits;
@@ -353,7 +362,7 @@ public class DocumentService {
         int guard = 0;
         while (idx >= 0 && out.size() < 3 && guard++ < 20) {
             int start = Math.max(0, idx - 40);
-            int end = Math.min(body.length(), idx + needle.length() + 60);
+            int end = Math.min(body.length(), idx + needle.length() + 70);
             String s = body.substring(start, end).replaceAll("\\s+", " ");
             out.add((start > 0 ? "…" : "") + s + (end < body.length() ? "…" : ""));
             idx = lower.indexOf(needle, idx + needle.length() + 1);

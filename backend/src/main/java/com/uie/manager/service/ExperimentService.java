@@ -17,6 +17,7 @@ import java.util.*;
 
 /**
  * 课题 / 版本 / 分支的结构化 CRUD，并把正文里的 front matter 同步到实体字段。
+ * 所有读写都带 ownerId，保证用户之间的数据互相不可见、不可改。
  */
 @Service
 public class ExperimentService {
@@ -38,25 +39,27 @@ public class ExperimentService {
     /* ============================================================ */
 
     @Transactional(readOnly = true)
-    public List<Project> listProjects() {
-        return projectRepo.findAllByOrderByOrderNoAscTitleAsc();
+    public List<Project> listProjects(Long ownerId) {
+        return projectRepo.findByOwnerIdOrderByOrderNoAscTitleAsc(ownerId);
     }
 
     @Transactional(readOnly = true)
-    public Project getProject(String slug) {
-        return projectRepo.findBySlug(slug).orElseThrow(() -> ApiException.notFound("课题 " + slug));
+    public Project getProject(Long ownerId, String slug) {
+        return projectRepo.findByOwnerIdAndSlug(ownerId, slug)
+                .orElseThrow(() -> ApiException.notFound("课题 " + slug));
     }
 
     @Transactional
-    public Project createProject(String rawSlug, String title, String summary,
+    public Project createProject(Long ownerId, String rawSlug, String title, String summary,
                                  String status, String tags, Integer orderNo, String markdown) {
         String slug = Texts.slugify(rawSlug != null && !rawSlug.isBlank() ? rawSlug : title, 60);
         if (slug.isEmpty()) throw ApiException.badRequest("课题标识不能为空");
-        if (projectRepo.existsBySlug(slug)) {
+        if (projectRepo.existsByOwnerIdAndSlug(ownerId, slug)) {
             throw new ApiException(409, "conflict", "课题 " + slug + " 已存在");
         }
 
         Project p = new Project();
+        p.setOwnerId(ownerId);
         p.setSlug(slug);
         p.setTitle(title == null || title.isBlank() ? slug : title);
         p.setSummary(Texts.nvl(summary));
@@ -70,16 +73,16 @@ public class ExperimentService {
     }
 
     @Transactional
-    public Project updateProject(String slug, Map<String, Object> patch) {
-        Project p = getProject(slug);
+    public Project updateProject(Long ownerId, String slug, Map<String, Object> patch) {
+        Project p = getProject(ownerId, slug);
         applyScalars(patch, p::setTitle, p::setStatus, p::setSummary, p::setTags, p::setOrderNo);
         p.setUpdatedAt(Instant.now());
         return projectRepo.save(p);
     }
 
     @Transactional
-    public void deleteProject(String slug) {
-        Project p = getProject(slug);
+    public void deleteProject(Long ownerId, String slug) {
+        Project p = getProject(ownerId, slug);
         for (ExperimentVersion v : versionRepo.findByProjectIdOrderByOrderNoAscTitleAsc(p.getId())) {
             branchRepo.deleteByVersionId(v.getId());
         }
@@ -100,21 +103,21 @@ public class ExperimentService {
     /* ============================================================ */
 
     @Transactional(readOnly = true)
-    public List<ExperimentVersion> listVersions(String projectSlug) {
-        return versionRepo.findByProjectIdOrderByOrderNoAscTitleAsc(getProject(projectSlug).getId());
+    public List<ExperimentVersion> listVersions(Long ownerId, String projectSlug) {
+        return versionRepo.findByProjectIdOrderByOrderNoAscTitleAsc(getProject(ownerId, projectSlug).getId());
     }
 
     @Transactional(readOnly = true)
-    public ExperimentVersion getVersion(String projectSlug, String versionSlug) {
-        Project p = getProject(projectSlug);
+    public ExperimentVersion getVersion(Long ownerId, String projectSlug, String versionSlug) {
+        Project p = getProject(ownerId, projectSlug);
         return versionRepo.findByProjectIdAndSlug(p.getId(), versionSlug)
                 .orElseThrow(() -> ApiException.notFound("版本 " + versionSlug));
     }
 
     @Transactional
-    public ExperimentVersion createVersion(String projectSlug, String rawSlug, String title,
+    public ExperimentVersion createVersion(Long ownerId, String projectSlug, String rawSlug, String title,
                                            String summary, String status, Integer orderNo, String markdown) {
-        Project p = getProject(projectSlug);
+        Project p = getProject(ownerId, projectSlug);
         String slug = Texts.slugify(rawSlug != null && !rawSlug.isBlank() ? rawSlug : title, 60);
         if (slug.isEmpty()) throw ApiException.badRequest("版本标识不能为空");
         if (versionRepo.existsByProjectIdAndSlug(p.getId(), slug)) {
@@ -135,16 +138,16 @@ public class ExperimentService {
     }
 
     @Transactional
-    public ExperimentVersion updateVersion(String projectSlug, String versionSlug, Map<String, Object> patch) {
-        ExperimentVersion v = getVersion(projectSlug, versionSlug);
+    public ExperimentVersion updateVersion(Long ownerId, String projectSlug, String versionSlug, Map<String, Object> patch) {
+        ExperimentVersion v = getVersion(ownerId, projectSlug, versionSlug);
         applyScalars(patch, v::setTitle, v::setStatus, v::setSummary, v::setTags, v::setOrderNo);
         v.setUpdatedAt(Instant.now());
         return versionRepo.save(v);
     }
 
     @Transactional
-    public void deleteVersion(String projectSlug, String versionSlug) {
-        ExperimentVersion v = getVersion(projectSlug, versionSlug);
+    public void deleteVersion(Long ownerId, String projectSlug, String versionSlug) {
+        ExperimentVersion v = getVersion(ownerId, projectSlug, versionSlug);
         branchRepo.deleteByVersionId(v.getId());
         versionRepo.delete(v);
     }
@@ -163,23 +166,23 @@ public class ExperimentService {
     /* ============================================================ */
 
     @Transactional(readOnly = true)
-    public List<ExperimentBranch> listBranches(String projectSlug, String versionSlug) {
-        ExperimentVersion v = getVersion(projectSlug, versionSlug);
+    public List<ExperimentBranch> listBranches(Long ownerId, String projectSlug, String versionSlug) {
+        ExperimentVersion v = getVersion(ownerId, projectSlug, versionSlug);
         return branchRepo.findByVersionIdOrderByOrderNoAscTitleAsc(v.getId());
     }
 
     @Transactional(readOnly = true)
-    public ExperimentBranch getBranch(String projectSlug, String versionSlug, String branchSlug) {
-        ExperimentVersion v = getVersion(projectSlug, versionSlug);
+    public ExperimentBranch getBranch(Long ownerId, String projectSlug, String versionSlug, String branchSlug) {
+        ExperimentVersion v = getVersion(ownerId, projectSlug, versionSlug);
         return branchRepo.findByVersionIdAndSlug(v.getId(), Texts.slugify(branchSlug, 60))
                 .orElseThrow(() -> ApiException.notFound("分支 " + branchSlug));
     }
 
     @Transactional
-    public ExperimentBranch createBranch(String projectSlug, String versionSlug, String rawSlug,
+    public ExperimentBranch createBranch(Long ownerId, String projectSlug, String versionSlug, String rawSlug,
                                          String title, String summary, String status,
                                          Integer orderNo, String markdown, Map<String, Object> extra) {
-        ExperimentVersion v = getVersion(projectSlug, versionSlug);
+        ExperimentVersion v = getVersion(ownerId, projectSlug, versionSlug);
         String slug = Texts.slugify(rawSlug != null && !rawSlug.isBlank() ? rawSlug : title, 60);
         if (slug.isEmpty()) throw ApiException.badRequest("分支标识不能为空");
         if (branchRepo.existsByVersionIdAndSlug(v.getId(), slug)) {
@@ -212,9 +215,9 @@ public class ExperimentService {
     }
 
     @Transactional
-    public ExperimentBranch updateBranch(String projectSlug, String versionSlug, String branchSlug,
+    public ExperimentBranch updateBranch(Long ownerId, String projectSlug, String versionSlug, String branchSlug,
                                          Map<String, Object> patch) {
-        ExperimentBranch b = getBranch(projectSlug, versionSlug, branchSlug);
+        ExperimentBranch b = getBranch(ownerId, projectSlug, versionSlug, branchSlug);
         applyScalars(patch, b::setTitle, b::setStatus, b::setSummary, b::setTags, b::setOrderNo);
         if (patch.containsKey("from")) b.setSource(str(patch.get("from")));
         if (patch.containsKey("dataset")) b.setDataset(str(patch.get("dataset")));
@@ -230,8 +233,8 @@ public class ExperimentService {
     }
 
     @Transactional
-    public void deleteBranch(String projectSlug, String versionSlug, String branchSlug) {
-        ExperimentBranch b = getBranch(projectSlug, versionSlug, branchSlug);
+    public void deleteBranch(Long ownerId, String projectSlug, String versionSlug, String branchSlug) {
+        ExperimentBranch b = getBranch(ownerId, projectSlug, versionSlug, branchSlug);
         branchRepo.delete(b);
     }
 

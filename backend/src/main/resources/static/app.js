@@ -7,6 +7,7 @@
   const API = {
     async get(p) {
       const r = await fetch(p);
+      if (r.status === 401 && !p.startsWith('/api/auth/')) { onAuthLost(); throw Object.assign(new Error('请先登录'), { status: 401 }); }
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).message || r.statusText);
       return r.json();
     },
@@ -16,6 +17,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body || {}),
       });
+      if (r.status === 401 && !p.startsWith('/api/auth/')) { onAuthLost(); const e = new Error('请先登录'); e.status = 401; throw e; }
       if (!r.ok) {
         let msg = r.statusText;
         try { const j = await r.json(); msg = j.message || j.error || msg; } catch { /* ignore */ }
@@ -25,7 +27,12 @@
     },
     async del(p) {
       const r = await fetch(p, { method: 'DELETE' });
-      if (!r.ok) throw new Error(r.statusText);
+      if (r.status === 401 && !p.startsWith('/api/auth/')) { onAuthLost(); const e = new Error('请先登录'); e.status = 401; throw e; }
+      if (!r.ok) {
+        let msg = r.statusText;
+        try { const j = await r.json(); msg = j.message || j.error || msg; } catch { /* ignore */ }
+        const err = new Error(msg); err.status = r.status; throw err;
+      }
       return r.json();
     },
   };
@@ -34,6 +41,8 @@
   /* 状态                                                          */
   /* ------------------------------------------------------------ */
   const S = {
+    user: null,          // 当前登录用户
+    viewAs: null,        // 非空时表示导师/管理员正在只读查看某位学生的数据
     tree: { projects: [] },
     sel: { project: null, version: null, branch: null },
     doc: { path: null, content: '', mtime: 0, dirty: false },
@@ -48,6 +57,16 @@
   };
 
   const $ = (id) => document.getElementById(id);
+
+  function isAdmin() { return !!(S.user && S.user.role === 'ADMIN'); }
+  function isMentor() { return !!(S.user && S.user.role === 'MENTOR'); }
+  function readOnly() { return !!S.viewAs; }
+  /** 只读查看时，给请求附上 asUserId */
+  function withView(url) {
+    if (!S.viewAs) return url;
+    return url + (url.includes('?') ? '&' : '?') + 'asUserId=' + S.viewAs.id;
+  }
+
   const el = (tag, cls, html) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -97,6 +116,7 @@
 
   async function refreshRoundBadges() {
     if (!window.DocRounds) return;
+    if (S.viewAs) { ROUND_BADGES = {}; renderBranches(); return; }
     try {
       const map = await window.DocRounds.badgeMap();
       if (!map) return;
@@ -137,9 +157,9 @@
   /* ------------------------------------------------------------ */
   async function loadTree() {
     try {
-      S.tree = await API.get('/api/tree');
+      S.tree = await API.get(withView('/api/tree'));
     } catch (e) {
-      toast('无法加载数据目录：' + e.message, 'err');
+      if (e.status !== 401) toast('无法加载数据目录：' + e.message, 'err');
       return;
     }
     // 保持选中项
@@ -301,7 +321,14 @@
 
     if (!p) {
       const hasProjects = S.tree && S.tree.projects && S.tree.projects.length > 0;
-      if (hasProjects) {
+      if (readOnly()) {
+        t.textContent = hasProjects ? '从左侧选择一个课题' : `${S.viewAs.displayName} 还没有课题`;
+        d.textContent = hasProjects
+          ? `当前共有 ${S.tree.projects.length} 个课题。点击左侧课题即可只读查看该用户的实验进展。`
+          : '该用户尚未创建任何课题。';
+        a.innerHTML = '';
+        h.textContent = '只读查看模式（不会修改对方的数据）';
+      } else if (hasProjects) {
         // 已有课题但未选中：引导选择，而不是宣称“还没有课题”
         t.textContent = '从左侧选择一个课题';
         d.textContent = `当前共有 ${S.tree.projects.length} 个课题。点击左侧任一课题展开它的版本，再点版本展开分支，最后点击分支查看文档。`;
@@ -499,7 +526,7 @@
   /* ------------------------------------------------------------ */
   async function openDoc(path, isMeta) {
     try {
-      const r = await API.get('/api/doc?path=' + encodeURIComponent(path));
+      const r = await API.get(withView('/api/doc?path=' + encodeURIComponent(path)));
       S.doc = { path: r.path, content: r.content, mtime: r.mtime, dirty: false, isMeta: !!isMeta };
       $('emptyState').classList.add('hidden');
       $('editorView').classList.add('hidden');
@@ -516,6 +543,7 @@
   function mountDocRounds(path, isMeta) {
     const box = $('docRounds');
     if (!box) return;
+    if (S.viewAs) { box.innerHTML = ''; box.classList.add('hidden'); return; }
     const b = currentBranch();
     if (isMeta || !b) {
       box.innerHTML = '';
@@ -638,6 +666,7 @@
   }
 
   async function uploadImage(file) {
+    if (readOnly()) throw new Error('只读查看模式，不能上传图片');
     const dir = assetDirFor(S.doc.path);
     const data = await new Promise((resolve, reject) => {
       const fr = new FileReader();
@@ -669,6 +698,7 @@
   /* 编辑                                                          */
   /* ------------------------------------------------------------ */
   function startEdit() {
+    if (readOnly()) return toast('只读查看模式，不能编辑', 'err');
     if (!S.doc.path) return;
     S.editing = true;
     $('docView').classList.add('hidden');
@@ -690,6 +720,7 @@
   }
 
   async function saveDoc() {
+    if (readOnly()) return;
     if (!S.editing) return;
     const content = $('editor').value;
     try {
@@ -834,6 +865,7 @@ tags: []
   }
 
   function newProject() {
+    if (readOnly()) return toast('只读查看模式，不能新建课题', 'err');
     modal('新建课题', `
       <div class="field"><label>课题名称</label><input type="text" id="fTitle" placeholder="例如：水下图像增强"></div>
       <div class="field"><label>标识（用于文件夹名）</label><input type="text" id="fSlug" placeholder="留空按名称生成"></div>
@@ -860,6 +892,7 @@ tags: []
   }
 
   function newVersion() {
+    if (readOnly()) return toast('只读查看模式，不能新建版本', 'err');
     const p = currentProject();
     if (!p) return toast('请先选择一个课题', 'err');
     modal('新建版本', `
@@ -884,6 +917,7 @@ tags: []
   }
 
   function newBranch() {
+    if (readOnly()) return toast('只读查看模式，不能新建分支', 'err');
     const p = currentProject(), v = currentVersion();
     if (!v) return toast('请先选择一个版本', 'err');
     modal('新建分支', `
@@ -1459,7 +1493,7 @@ tags: []
       col.innerHTML = `<header>${MD.esc(b.title)}</header><div class="body"><span class="muted">加载中…</span></div>`;
       grid.appendChild(col);
       try {
-        const r = await API.get('/api/doc?path=' + encodeURIComponent(b.path));
+        const r = await API.get(withView('/api/doc?path=' + encodeURIComponent(b.path)));
         col.querySelector('.body').innerHTML = MD.render(stripFrontMatter(r.content));
       } catch {
         col.querySelector('.body').innerHTML = '<span class="muted">加载失败</span>';
@@ -1519,6 +1553,14 @@ tags: []
   function bindItemCtx(node, kind, obj) {
     node.addEventListener('contextmenu', (e) => {
       e.preventDefault();
+      if (readOnly()) {
+        const only = [];
+        if (kind === 'project') only.push({ label: '复制标识', onClick: () => copyPath(obj.slug) });
+        else if (kind === 'version') only.push({ label: '复制标识', onClick: () => copyPath(`${S.sel.project}/${obj.slug}`) });
+        else only.push({ label: '复制文档路径', onClick: () => copyPath('data/' + obj.path) });
+        showCtx(e.clientX, e.clientY, only);
+        return;
+      }
       const p = currentProject();
       const v = currentVersion();
       const items = [];
@@ -1570,6 +1612,7 @@ tags: []
   }
 
   async function editBranchMeta(b) {
+    if (readOnly()) return toast('只读查看模式，不能修改', 'err');
     let raw = '';
     try {
       const r = await API.get('/api/doc?path=' + encodeURIComponent(b.path));
@@ -1601,6 +1644,7 @@ tags: []
   }
 
   async function editMeta(pslug, vslug, bslug) {
+    if (readOnly()) return toast('只读查看模式，不能修改', 'err');
     const path = bslug ? `projects/${pslug}/${vslug}/branches/${bslug}.md`
       : vslug ? `projects/${pslug}/${vslug}/version.md`
         : `projects/${pslug}/project.md`;
@@ -1643,7 +1687,7 @@ tags: []
     if (!q) { box.classList.add('hidden'); return; }
     searchTimer = setTimeout(async () => {
       try {
-        const r = await API.get('/api/search?q=' + encodeURIComponent(q));
+        const r = await API.get(withView('/api/search?q=' + encodeURIComponent(q)));
         searchHits = r.hits;
         searchIdx = -1;
         renderSearchResults(q);
@@ -1687,6 +1731,17 @@ tags: []
   /* 事件绑定                                                       */
   /* ------------------------------------------------------------ */
   function bind() {
+    // 账号
+    $('tabLogin').onclick = () => switchAuthTab('login');
+    $('tabRegister').onclick = () => switchAuthTab('register');
+    $('loginForm').addEventListener('submit', doLogin);
+    $('registerForm').addEventListener('submit', doRegister);
+    $('regRole').onchange = () => { $('regMentorField').style.display = $('regRole').value === 'STUDENT' ? '' : 'none'; };
+    $('btnLogout').onclick = doLogout;
+    $('btnStudents').onclick = openStudents;
+    $('btnAdmin').onclick = openAdminPanel;
+    $('btnBackToMine').onclick = exitViewAs;
+
     $('btnTheme').onclick = () => { S.theme = S.theme === 'dark' ? 'light' : 'dark'; applyTheme(); };
     $('btnSettings').onclick = openSettings;
     $('btnAI').onclick = () => openAIDrawer(S.ai.tab);
@@ -1702,6 +1757,7 @@ tags: []
     $('btnCancelEdit').onclick = cancelEdit;
     $('btnSave').onclick = saveDoc;
     $('btnDelete').onclick = async () => {
+      if (readOnly()) return toast('只读查看模式，不能删除', 'err');
       if (!S.doc.path) return;
       if (!confirm('确定删除这篇文档？此操作不可撤销。')) return;
       try {
@@ -1784,6 +1840,7 @@ tags: []
       catch { toast('复制失败', 'err'); }
     };
     $('btnApplyAI').onclick = async () => {
+      if (readOnly()) return toast('只读查看模式，不能修改文档', 'err');
       if (!S.ai.output) return toast('没有可插入的内容', 'err');
       if (!S.doc.path) return toast('请先打开一篇文档', 'err');
       const sep = S.doc.content.endsWith('\n') ? '\n' : '\n\n';
@@ -1861,13 +1918,285 @@ tags: []
   /* ------------------------------------------------------------ */
   /* 启动                                                          */
   /* ------------------------------------------------------------ */
-  async function init() {
-    applyTheme();
-    bind();
+  /* ------------------------------------------------------------ */
+  /* 账号：登录 / 注册 / 只读查看 / 用户管理                         */
+  /* ------------------------------------------------------------ */
+  function onAuthLost() {
+    if (!S.user) return;
+    S.user = null; S.viewAs = null;
+    try { closeModal(); } catch { /* ignore */ }
+    showAuthScreen('登录已失效，请重新登录');
+  }
+
+  function showAuthScreen(msg) {
+    $('authScreen').classList.remove('hidden');
+    $('loginMsg').textContent = msg || '';
+    document.body.classList.remove('viewing-as');
+    updateUserUI();
+  }
+  function hideAuthScreen() { $('authScreen').classList.add('hidden'); }
+
+  function updateUserUI() {
+    const u = S.user;
+    $('userName').textContent = u ? `${u.displayName}（${u.username}）` : '';
+    $('userRole').textContent = u ? (u.roleLabel || u.role) : '';
+    $('userChip').classList.toggle('hidden', !u);
+    $('btnStudents').classList.toggle('hidden', !(u && (u.role === 'MENTOR' || u.role === 'ADMIN')));
+    $('btnAdmin').classList.toggle('hidden', !(u && u.role === 'ADMIN'));
+    updateViewAsBar();
+  }
+
+  function updateViewAsBar() {
+    const bar = $('viewAsBar');
+    if (!bar) return;
+    if (S.viewAs) {
+      $('viewAsText').textContent = `只读查看：${S.viewAs.displayName}（${S.viewAs.username}）的实验进展 · 不能修改对方数据`;
+      bar.classList.remove('hidden');
+      document.body.classList.add('viewing-as');
+    } else {
+      bar.classList.add('hidden');
+      document.body.classList.remove('viewing-as');
+    }
+  }
+
+  async function enterViewAs(u) {
+    closeModal();
+    S.viewAs = { id: u.id, username: u.username, displayName: u.displayName, roleLabel: u.roleLabel || '' };
+    S.sel = { project: null, version: null, branch: null };
+    S.doc = { path: null, content: '', mtime: 0, dirty: false };
+    S.editing = false;
+    closeDoc();
+    updateViewAsBar();
+    await loadTree();
+    refreshRoundBadges();
+    toast(`正在查看 ${u.displayName} 的实验数据（只读）`, 'ok');
+  }
+
+  async function exitViewAs() {
+    if (!S.viewAs) return;
+    if (S.doc.dirty && !confirm('当前文档有未保存的修改，确定离开吗？')) return;
+    S.viewAs = null;
+    S.sel = { project: null, version: null, branch: null };
+    S.doc = { path: null, content: '', mtime: 0, dirty: false };
+    S.editing = false;
+    closeDoc();
+    updateViewAsBar();
+    await loadTree();
+    refreshRoundBadges();
+  }
+
+  function switchAuthTab(tab) {
+    const login = tab === 'login';
+    $('tabLogin').classList.toggle('active', login);
+    $('tabRegister').classList.toggle('active', !login);
+    $('loginForm').classList.toggle('hidden', !login);
+    $('registerForm').classList.toggle('hidden', login);
+    $('loginMsg').textContent = '';
+    $('regMsg').textContent = '';
+    if (!login) loadMentorsForRegister();
+  }
+
+  async function loadMentorsForRegister() {
+    const sel = $('regMentor');
+    try {
+      const r = await API.get('/api/auth/mentors');
+      const list = r.mentors || [];
+      sel.innerHTML = list.length
+        ? '<option value="">请选择导师</option>' + list.map((m) => `<option value="${m.id}">${MD.esc(m.displayName)}（${MD.esc(m.username)}）</option>`).join('')
+        : '<option value="">暂无可用导师，请先注册导师账号</option>';
+    } catch (e) {
+      sel.innerHTML = '<option value="">导师列表加载失败</option>';
+    }
+  }
+
+  async function doLogin(e) {
+    if (e) e.preventDefault();
+    const username = $('loginUser').value.trim();
+    const password = $('loginPass').value;
+    const msg = $('loginMsg');
+    msg.textContent = '';
+    if (!username || !password) { msg.textContent = '请输入用户名和密码'; return; }
+    try {
+      const r = await API.post('/api/auth/login', { username, password });
+      S.user = r.user;
+      hideAuthScreen();
+      await enterApp();
+      toast(`欢迎，${S.user.displayName}`, 'ok');
+    } catch (err) { msg.textContent = err.message || '登录失败'; }
+  }
+
+  async function doRegister(e) {
+    if (e) e.preventDefault();
+    const msg = $('regMsg');
+    msg.textContent = '';
+    const username = $('regUser').value.trim();
+    const displayName = $('regName').value.trim();
+    const email = $('regEmail').value.trim();
+    const role = $('regRole').value;
+    const password = $('regPass').value;
+    const password2 = $('regPass2').value;
+    const mentorId = $('regMentor').value;
+    if (!username) { msg.textContent = '请输入用户名'; return; }
+    if (password.length < 6) { msg.textContent = '密码至少 6 位'; return; }
+    if (password !== password2) { msg.textContent = '两次输入的密码不一致'; return; }
+    if (role === 'STUDENT' && !mentorId) { msg.textContent = '学生注册必须选择导师'; return; }
+    try {
+      const r = await API.post('/api/auth/register', {
+        username, displayName, email, role, password,
+        mentorId: role === 'STUDENT' ? Number(mentorId) : null,
+      });
+      S.user = r.user;
+      hideAuthScreen();
+      await enterApp();
+      toast('注册成功，已自动登录', 'ok');
+    } catch (err) { msg.textContent = err.message || '注册失败'; }
+  }
+
+  async function doLogout() {
+    try { await API.post('/api/auth/logout', {}); } catch { /* ignore */ }
+    S.user = null; S.viewAs = null;
+    S.tree = { projects: [] };
+    S.sel = { project: null, version: null, branch: null };
+    S.doc = { path: null, content: '', mtime: 0, dirty: false };
+    S.editing = false;
+    closeDoc();
+    renderAll();
+    showAuthScreen('');
+  }
+
+  /* ---------------- 我的学生 ---------------- */
+  async function openStudents() {
+    let r;
+    try { r = await API.get('/api/mentor/students'); }
+    catch (e) { return toast('加载学生失败：' + e.message, 'err'); }
+    const list = r.students || [];
+    const html = list.length ? `<div class="people-list">${list.map((s) => `
+      <div class="person-card">
+        <div class="person-head"><b>${MD.esc(s.displayName)}</b> <span class="muted">@${MD.esc(s.username)}</span>
+          <span class="badge info">${MD.esc(s.roleLabel || '学生')}</span></div>
+        <div class="person-sub muted">导师：${MD.esc(s.mentorName || '—')} ${s.email ? '· ' + MD.esc(s.email) : ''}</div>
+        <div class="person-stats">
+          <span class="badge plain">${s.stats.projects} 课题</span>
+          <span class="badge plain">${s.stats.versions} 版本</span>
+          <span class="badge plain">${s.stats.branches} 分支</span>
+          <span class="badge plain">${s.stats.tickets} 工单</span>
+          <span class="badge plain">最近更新：${s.stats.lastUpdated ? new Date(s.stats.lastUpdated).toLocaleString('zh-CN', { hour12: false }) : '—'}</span>
+        </div>
+        <div class="person-actions"><button class="btn sm" data-view="${s.id}">查看实验进展</button></div>
+      </div>`).join('')}</div>`
+      : '<p class="muted">还没有学生注册在你的名下。</p>';
+    modal('我的学生', html, '<button class="btn" data-close>关闭</button>', true);
+    $('modalBody').querySelectorAll('[data-view]').forEach((btn) => {
+      btn.onclick = () => {
+        const stu = list.find((x) => String(x.id) === btn.dataset.view);
+        if (stu) enterViewAs(stu);
+      };
+    });
+  }
+
+  /* ---------------- 用户管理（超级管理员） ---------------- */
+  async function openAdminPanel() {
+    let users;
+    try { users = await API.get('/api/admin/users'); }
+    catch (e) { return toast('加载用户失败：' + e.message, 'err'); }
+    const rows = users.map((u) => `
+      <tr data-id="${u.id}">
+        <td><b>${MD.esc(u.displayName)}</b><div class="muted">@${MD.esc(u.username)}</div></td>
+        <td>${MD.esc(u.roleLabel || u.role)}</td>
+        <td>${MD.esc(u.mentorName || '—')}</td>
+        <td>${MD.esc(u.email || '—')}</td>
+        <td><span class="badge plain">${u.stats.projects} 课题</span> <span class="badge plain">${u.stats.versions} 版本</span> <span class="badge plain">${u.stats.branches} 分支</span></td>
+        <td>${u.enabled ? '<span class="badge ok">正常</span>' : '<span class="badge danger">已停用</span>'}</td>
+        <td class="admin-ops">
+          <button class="btn mini" data-op="view" data-id="${u.id}">查看数据</button>
+          ${u.id === S.user.id ? '' : `<button class="btn mini" data-op="toggle" data-id="${u.id}" data-enabled="${u.enabled ? '1' : '0'}">${u.enabled ? '停用' : '启用'}</button>`}
+          <button class="btn mini" data-op="pwd" data-id="${u.id}">重置密码</button>
+          ${u.id === S.user.id || u.role === 'ADMIN' ? '' : `<button class="btn mini danger" data-op="del" data-id="${u.id}">删除</button>`}
+        </td>
+      </tr>`).join('');
+    modal('用户管理', `
+      <div class="admin-toolbar">
+        <span class="muted">共 ${users.length} 个账号。管理员可查看任意用户的数据、启停账号或重置密码。</span>
+        <button class="btn sm primary" id="btnAdminAddUser">＋ 新建用户</button>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>用户</th><th>角色</th><th>导师</th><th>邮箱</th><th>数据规模</th><th>状态</th><th>操作</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    `, '<button class="btn" data-close>关闭</button>', true);
+
+    $('btnAdminAddUser').onclick = () => openAdminCreateUser();
+    $('modalBody').querySelectorAll('[data-op]').forEach((btn) => {
+      btn.onclick = async () => {
+        const id = Number(btn.dataset.id);
+        const u = users.find((x) => x.id === id);
+        if (!u) return;
+        try {
+          if (btn.dataset.op === 'view') {
+            enterViewAs(u);
+          } else if (btn.dataset.op === 'toggle') {
+            await API.post(`/api/admin/users/${id}/enabled`, { enabled: btn.dataset.enabled !== '1' });
+            toast('已更新账号状态', 'ok');
+            openAdminPanel();
+          } else if (btn.dataset.op === 'pwd') {
+            const pwd = prompt(`为 ${u.displayName}（${u.username}）设置新密码（至少 6 位）：`);
+            if (!pwd) return;
+            await API.post(`/api/admin/users/${id}/password`, { password: pwd });
+            toast('密码已重置', 'ok');
+          } else if (btn.dataset.op === 'del') {
+            if (!confirm(`确定删除用户 ${u.displayName}（@${u.username}）及其全部实验数据？此操作不可撤销。`)) return;
+            await API.del(`/api/admin/users/${id}`);
+            toast('用户已删除', 'ok');
+            openAdminPanel();
+          }
+        } catch (err) { toast(err.message, 'err'); }
+      };
+    });
+  }
+
+  async function openAdminCreateUser() {
+    let mentors = [];
+    try { mentors = (await API.get('/api/auth/mentors')).mentors || []; } catch { /* ignore */ }
+    modal('新建用户', `
+      <div class="field-row">
+        <div class="field"><label>用户名</label><input type="text" id="auUser" placeholder="3~20 位字母、数字或下划线"></div>
+        <div class="field"><label>显示名称</label><input type="text" id="auName" placeholder="例如：赵雪"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>角色</label>
+          <select id="auRole"><option value="STUDENT">学生</option><option value="MENTOR">导师</option><option value="ADMIN">超级管理员</option></select>
+        </div>
+        <div class="field" id="auMentorField"><label>导师</label>
+          <select id="auMentor"><option value="">请选择导师</option>${mentors.map((m) => `<option value="${m.id}">${MD.esc(m.displayName)}（${MD.esc(m.username)}）</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>密码</label><input type="password" id="auPass" placeholder="至少 6 位"></div>
+        <div class="field"><label>邮箱（可选）</label><input type="email" id="auEmail"></div>
+      </div>
+      <div class="auth-msg" id="auMsg"></div>
+    `, '<button class="btn" data-close>取消</button><button class="btn primary" id="auOk">创建</button>');
+    const syncField = () => { $('auMentorField').style.display = $('auRole').value === 'STUDENT' ? '' : 'none'; };
+    $('auRole').onchange = syncField; syncField();
+    $('auOk').onclick = async () => {
+      try {
+        await API.post('/api/admin/users', {
+          username: $('auUser').value.trim(), displayName: $('auName').value.trim(),
+          role: $('auRole').value, password: $('auPass').value, email: $('auEmail').value.trim(),
+          mentorId: $('auRole').value === 'STUDENT' ? Number($('auMentor').value) : null,
+        });
+        closeModal();
+        toast('用户已创建', 'ok');
+        openAdminPanel();
+      } catch (err) { $('auMsg').textContent = err.message; }
+    };
+  }
+
+  async function enterApp() {
+    updateUserUI();
     await refreshAIStatus();
     await loadTree();
     refreshRoundBadges();
-
     // 支持 URL 定位：#/<project>/<version>/<branch>
     const hash = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
     if (hash) {
@@ -1883,6 +2212,21 @@ tags: []
         }
       }
     }
+  }
+
+  async function init() {
+    applyTheme();
+    bind();
+    try {
+      const r = await API.get('/api/auth/me');
+      if (r && r.user) {
+        S.user = r.user;
+        hideAuthScreen();
+        await enterApp();
+        return;
+      }
+    } catch (e) { /* 未登录 */ }
+    showAuthScreen('');
   }
 
   document.addEventListener('DOMContentLoaded', init);

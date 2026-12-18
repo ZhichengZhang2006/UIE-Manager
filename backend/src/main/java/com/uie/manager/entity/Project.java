@@ -7,12 +7,16 @@ import java.time.Instant;
  * 课题（project）——一级容器，例如 "TOMA-Net (DUO-Task)"。
  */
 @Entity
-@Table(name = "project", uniqueConstraints = @UniqueConstraint(columnNames = "slug"))
+@Table(name = "project", uniqueConstraints = @UniqueConstraint(columnNames = {"owner_id", "slug"}))
 public class Project {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    /** 所属用户（数据隔离键）：每个用户看到的课题树只包含 ownerId 为自己的记录 */
+    @Column(name = "owner_id", nullable = false)
+    private Long ownerId;
 
     /** 文件夹式标识，唯一 */
     @Column(nullable = false, length = 120)
@@ -50,6 +54,9 @@ public class Project {
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public Long getOwnerId() { return ownerId; }
+    public void setOwnerId(Long ownerId) { this.ownerId = ownerId; }
 
     public String getSlug() { return slug; }
     public void setSlug(String slug) { this.slug = slug; }
