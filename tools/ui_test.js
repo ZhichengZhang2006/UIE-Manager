@@ -77,6 +77,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     console.log(`  ${cond ? 'PASS' : 'FAIL'}  ${name}${cond ? '' : '  ' + detail}`);
   };
 
+  // 0. 多用户版：先以示例学生账号登录
+  await evalJs(`(() => {
+    const u = document.querySelector('#loginUser'), p = document.querySelector('#loginPass');
+    if (u && p) {
+      u.value = 'wanghao'; p.value = '123456';
+      document.querySelector('#btnLogin').click();
+    }
+  })()`);
+  await sleep(1900);
+
   // 1. 课题列表
   const projCount = await evalJs(`document.querySelectorAll('#listProjects .item').length`);
   assert('课题列表渲染 3 项', projCount === 3, 'got ' + projCount);

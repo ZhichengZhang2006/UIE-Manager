@@ -1,8 +1,20 @@
-import json, urllib.request, urllib.error, sys
+"""接口冒烟测试（多用户版：先以示例学生身份登录，再用会话 Cookie 调接口）。
+用法：先启动服务，再运行  python tools/smoke_test.py
+"""
+import http.cookiejar
+import json
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
 
 BASE = "http://127.0.0.1:4318"
 ok = 0
 fail = []
+
+cj = http.cookiejar.CookieJar()
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+
 
 def req(method, path, body=None):
     url = BASE + path
@@ -13,11 +25,16 @@ def req(method, path, body=None):
         headers["Content-Type"] = "application/json"
     r = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(r, timeout=20) as resp:
+        with opener.open(r, timeout=20) as resp:
             raw = resp.read().decode("utf-8")
             return resp.status, (json.loads(raw) if raw.strip().startswith(("{", "[")) else raw)
     except urllib.error.HTTPError as e:
-        return e.code, e.read().decode("utf-8")[:200]
+        raw = e.read().decode("utf-8")
+        try:
+            return e.code, json.loads(raw)
+        except Exception:
+            return e.code, raw[:200]
+
 
 def check(name, cond, detail=""):
     global ok
@@ -27,6 +44,14 @@ def check(name, cond, detail=""):
     else:
         fail.append(name)
         print(f"  FAIL  {name}  {detail}")
+
+
+# 0. 登录（后续所有 /api 请求都依赖会话）
+s, d = req("POST", "/api/auth/login", {"username": "wanghao", "password": "123456"})
+if s != 200:
+    print("登录失败，无法继续冒烟测试：", s, d)
+    raise SystemExit(2)
+print("已登录：", d.get("user", {}).get("displayName"))
 
 print("== 1. 基础 ==")
 s, d = req("GET", "/api/health")
@@ -97,16 +122,18 @@ s, tree2 = req("GET", "/api/tree")
 check("级联后只剩 3 课题", len(tree2["projects"]) == 3, len(tree2["projects"]))
 
 print("== 5. 中转站 ==")
-s, r = req("GET", "/api/handoff/nextseq?model=coral-net&branch=scatter-aware")
+# 用带时间戳的临时分支名，保证重复运行也能得到回合号 1
+branch = "smoke" + str(int(time.time()))[-5:]
+s, r = req("GET", "/api/handoff/nextseq?model=coral-net&branch=" + branch)
 check("下一回合号", s == 200 and r.get("seq") == 1, r)
 
 plan = "---\ntitle: 测试方案\n---\n\n把散射模型改成按通道处理。\n"
 s, r = req("POST", "/api/handoff/create",
-           {"model": "coral-net", "branch": "scatter-aware",
+           {"model": "coral-net", "branch": branch,
             "branchPath": b["path"], "plan": plan})
 check("建档", s == 200 and r.get("ok"), r)
-ticket = r.get("ticket", {}).get("ticket")
-check("工单号格式", ticket == "coral-net__scatter-aware__001", ticket)
+ticket = r.get("ticket")
+check("工单号格式", ticket == "coral-net__" + branch + "__001", ticket)
 
 s, r = req("POST", "/api/handoff/intake",
            {"ticket": ticket, "slot": "report",
@@ -124,7 +151,8 @@ s, r = req("POST", "/api/handoff/move", {"ticket": ticket, "to": "DESKTOP_DONE"}
 check("非法流转被拒", s == 400, s)
 
 s, r = req("GET", "/api/handoff/list")
-check("工单列表", s == 200 and len(r.get("tickets", [])) == 1, r)
+all_tickets = [t["ticket"] for t in r.get("tickets", [])] + [t["ticket"] for t in r.get("archived", [])]
+check("工单列表", s == 200 and ticket in all_tickets, all_tickets)
 
 s, r = req("GET", "/api/handoff/export?ticket=" + ticket)
 check("导出合并", s == 200 and "报告正文" in r.get("markdown", ""), s)
@@ -151,4 +179,4 @@ print()
 print(f"通过 {ok}，失败 {len(fail)}")
 if fail:
     print("失败项:", fail)
-    sys.exit(1)
+    raise SystemExit(1)

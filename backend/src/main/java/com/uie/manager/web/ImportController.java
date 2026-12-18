@@ -5,7 +5,9 @@ import com.uie.manager.entity.ExperimentVersion;
 import com.uie.manager.entity.Project;
 import com.uie.manager.repository.ExperimentBranchRepository;
 import com.uie.manager.repository.ExperimentVersionRepository;
+import com.uie.manager.repository.HandoffTicketRepository;
 import com.uie.manager.repository.ProjectRepository;
+import com.uie.manager.service.AuthContext;
 import com.uie.manager.support.FrontMatter;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,7 +15,7 @@ import java.time.Instant;
 import java.util.*;
 
 /**
- * 批量导入：把一整棵 Markdown 文档树一次性灌进数据库。
+ * 批量导入：把一整棵 Markdown 文档树一次性灌进当前登录用户的数据空间。
  * 用于「从旧版迁移」和「初始化示例数据」。
  */
 @RestController
@@ -23,13 +25,16 @@ public class ImportController {
     private final ProjectRepository projectRepo;
     private final ExperimentVersionRepository versionRepo;
     private final ExperimentBranchRepository branchRepo;
+    private final HandoffTicketRepository ticketRepo;
 
     public ImportController(ProjectRepository projectRepo,
                             ExperimentVersionRepository versionRepo,
-                            ExperimentBranchRepository branchRepo) {
+                            ExperimentBranchRepository branchRepo,
+                            HandoffTicketRepository ticketRepo) {
         this.projectRepo = projectRepo;
         this.versionRepo = versionRepo;
         this.branchRepo = branchRepo;
+        this.ticketRepo = ticketRepo;
     }
 
     /**
@@ -38,13 +43,19 @@ public class ImportController {
      */
     @PostMapping
     public Map<String, Object> importAll(@RequestBody Map<String, Object> body) {
+        Long ownerId = AuthContext.ownerId();
         boolean wipe = Boolean.TRUE.equals(body.get("wipe"));
         int np = 0, nv = 0, nb = 0;
 
         if (wipe) {
-            for (ExperimentVersion v : versionRepo.findAll()) branchRepo.deleteByVersionId(v.getId());
-            versionRepo.deleteAll();
-            projectRepo.deleteAll();
+            for (Project p : projectRepo.findByOwnerId(ownerId)) {
+                for (ExperimentVersion v : versionRepo.findByProjectIdOrderByOrderNoAscTitleAsc(p.getId())) {
+                    branchRepo.deleteByVersionId(v.getId());
+                }
+                versionRepo.deleteByProjectId(p.getId());
+            }
+            projectRepo.deleteByOwnerId(ownerId);
+            ticketRepo.deleteByOwnerId(ownerId);
         }
 
         Object rawProjects = body.get("projects");
@@ -58,7 +69,8 @@ public class ImportController {
             String slug = str(pm.get("slug"));
             String content = str(pm.get("content"));
 
-            Project p = projectRepo.findBySlug(slug).orElseGet(Project::new);
+            Project p = projectRepo.findByOwnerIdAndSlug(ownerId, slug).orElseGet(Project::new);
+            p.setOwnerId(ownerId);
             p.setSlug(slug);
             p.setContent(content);
             p.setCreatedAt(p.getCreatedAt() == null ? Instant.now() : p.getCreatedAt());
@@ -154,9 +166,6 @@ public class ImportController {
         }
     }
 
-    /**
-     * 中转站批量导入：{ "tickets": [ { ticket, model, branch, branchPath, seq, status, plan, report, review } ] }
-     */
     @PostMapping("/handoff")
     public Map<String, Object> importHandoff(@RequestBody Map<String, Object> body) {
         if (body.get("tickets") instanceof List<?> list) {

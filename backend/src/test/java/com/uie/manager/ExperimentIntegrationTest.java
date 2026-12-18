@@ -5,6 +5,7 @@ import com.uie.manager.entity.ExperimentVersion;
 import com.uie.manager.entity.Project;
 import com.uie.manager.repository.ExperimentBranchRepository;
 import com.uie.manager.repository.ExperimentVersionRepository;
+import com.uie.manager.repository.HandoffTicketRepository;
 import com.uie.manager.repository.ProjectRepository;
 import com.uie.manager.service.DocumentService;
 import com.uie.manager.service.ExperimentService;
@@ -22,27 +23,32 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 面向内存库的集成测试：树装配、文档读写、搜索、级联删除。 */
+/** 面向内存库的集成测试：树装配、文档读写、搜索、级联删除、多用户数据隔离。 */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class ExperimentIntegrationTest {
 
+    private static final Long OWNER = 1L;
+    private static final Long OTHER = 2L;
+
     @Autowired ProjectRepository projectRepo;
     @Autowired ExperimentVersionRepository versionRepo;
     @Autowired ExperimentBranchRepository branchRepo;
+    @Autowired HandoffTicketRepository ticketRepo;
     @Autowired ExperimentService experiments;
     @Autowired DocumentService docs;
 
     @BeforeEach
     void clean() {
+        ticketRepo.deleteAll();
         branchRepo.deleteAll();
         versionRepo.deleteAll();
         projectRepo.deleteAll();
     }
 
     private Project seedTree() {
-        Project p = experiments.createProject("demo", "演示课题", "说明", "active", "a,b", 1,
+        Project p = experiments.createProject(OWNER, "demo", "演示课题", "说明", "active", "a,b", 1,
                 """
                         ---
                         title: 演示课题
@@ -54,9 +60,9 @@ class ExperimentIntegrationTest {
 
                         # 演示
                         """);
-        ExperimentVersion v = experiments.createVersion("demo", "v1", "第一版", "版本说明", "done", 1,
+        experiments.createVersion(OWNER, "demo", "v1", "第一版", "版本说明", "done", 1,
                 "---\ntitle: 第一版\norder: 1\n---\n\n版本正文\n");
-        experiments.createBranch("demo", "v1", "b1", "分支一", "分支说明", "done", 1,
+        experiments.createBranch(OWNER, "demo", "v1", "b1", "分支一", "分支说明", "done", 1,
                 """
                         ---
                         title: 分支一
@@ -70,7 +76,7 @@ class ExperimentIntegrationTest {
                         # 分支一
                         这里有散射相关的内容。
                         """, null);
-        experiments.createBranch("demo", "v1", "b2", "分支二", "", "active", 2,
+        experiments.createBranch(OWNER, "demo", "v1", "b2", "分支二", "", "active", 2,
                 "---\ntitle: 分支二\norder: 2\n---\n\n# 分支二\n别的正文\n", null);
         return p;
     }
@@ -79,7 +85,7 @@ class ExperimentIntegrationTest {
     @DisplayName("目录树按层级与 order 正确装配")
     void buildTree() {
         seedTree();
-        Map<String, Object> tree = docs.buildTree();
+        Map<String, Object> tree = docs.buildTree(OWNER);
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> projects = (List<Map<String, Object>>) tree.get("projects");
         assertEquals(1, projects.size());
@@ -112,7 +118,7 @@ class ExperimentIntegrationTest {
     void saveContentStampsColumns() {
         seedTree();
         String path = "projects/demo/v1/branches/b2.md";
-        docs.writeDoc(path, """
+        docs.writeDoc(OWNER, path, """
                 ---
                 title: 改过的标题
                 order: 7
@@ -126,7 +132,7 @@ class ExperimentIntegrationTest {
                 新正文
                 """);
 
-        ExperimentBranch b = experiments.getBranch("demo", "v1", "b2");
+        ExperimentBranch b = experiments.getBranch(OWNER, "demo", "v1", "b2");
         assertEquals("改过的标题", b.getTitle());
         assertEquals("failed", b.getStatus());
         assertEquals("新摘要", b.getSummary());
@@ -140,20 +146,30 @@ class ExperimentIntegrationTest {
     void docRoundTrip() {
         seedTree();
         String projPath = "projects/demo/project.md";
-        assertEquals(true, docs.readDoc(projPath).get("content").toString().contains("# 演示"));
+        assertEquals(true, docs.readDoc(OWNER, projPath).get("content").toString().contains("# 演示"));
 
         String verPath = "projects/demo/v1/version.md";
-        assertTrue(docs.readDoc(verPath).get("content").toString().contains("版本正文"));
+        assertTrue(docs.readDoc(OWNER, verPath).get("content").toString().contains("版本正文"));
 
-        docs.writeDoc(verPath, "---\ntitle: 改\n---\n新内容");
-        assertTrue(docs.readDoc(verPath).get("content").toString().contains("新内容"));
+        docs.writeDoc(OWNER, verPath, "---\ntitle: 改\n---\n新内容");
+        assertTrue(docs.readDoc(OWNER, verPath).get("content").toString().contains("新内容"));
+    }
+
+    @Test
+    @DisplayName("通过写文档接口可以新建课题/版本/分支")
+    void writeDocAutoCreates() {
+        docs.writeDoc(OWNER, "projects/fresh/project.md", "---\ntitle: 新课题\n---\n\n# 新课题\n");
+        assertTrue(projectRepo.existsByOwnerIdAndSlug(OWNER, "fresh"));
+        docs.writeDoc(OWNER, "projects/fresh/v1/version.md", "---\ntitle: V1\n---\n\n版本");
+        docs.writeDoc(OWNER, "projects/fresh/v1/branches/b1.md", "---\ntitle: B1\n---\n\n分支");
+        assertEquals(1, experiments.listBranches(OWNER, "fresh", "v1").size());
     }
 
     @Test
     @DisplayName("搜索能命中正文并返回片段")
     void searchHits() {
         seedTree();
-        List<Map<String, Object>> hits = docs.search("散射");
+        List<Map<String, Object>> hits = docs.search(OWNER, "散射");
         assertEquals(1, hits.size());
         assertEquals("projects/demo/v1/branches/b1.md", hits.get(0).get("path"));
 
@@ -162,8 +178,8 @@ class ExperimentIntegrationTest {
         assertFalse(sn.isEmpty());
         assertTrue(sn.get(0).contains("散射"));
 
-        assertTrue(docs.search("完全不存在的词").isEmpty());
-        assertTrue(docs.search("").isEmpty());
+        assertTrue(docs.search(OWNER, "完全不存在的词").isEmpty());
+        assertTrue(docs.search(OWNER, "").isEmpty());
     }
 
     @Test
@@ -171,8 +187,40 @@ class ExperimentIntegrationTest {
     void duplicateSlug() {
         seedTree();
         ApiException e = assertThrows(ApiException.class,
-                () -> experiments.createProject("demo", "又一个", "", "active", "", 2, ""));
+                () -> experiments.createProject(OWNER, "demo", "又一个", "", "active", "", 2, ""));
         assertEquals(409, e.getStatus());
+    }
+
+    @Test
+    @DisplayName("不同用户可以拥有同名课题，但彼此数据互不可见")
+    void ownerIsolation() {
+        seedTree();
+        // 另一个用户可以创建同名课题
+        experiments.createProject(OTHER, "demo", "另一个人的演示课题", "隔离测试", "active", "", 1,
+                "---\ntitle: 另一个人的演示课题\n---\n\n# 私有内容\n这里也有散射。\n");
+
+        // 各自目录树只看到自己的
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> mine = (List<Map<String, Object>>) docs.buildTree(OWNER).get("projects");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> others = (List<Map<String, Object>>) docs.buildTree(OTHER).get("projects");
+        assertEquals("演示课题", mine.get(0).get("title"));
+        assertEquals("另一个人的演示课题", others.get(0).get("title"));
+
+        // 用别人的 ownerId 读不到我的分支文档
+        assertThrows(ApiException.class, () -> docs.readDoc(OTHER, "projects/demo/v1/branches/b1.md"));
+        // 搜索也只命中自己的
+        assertEquals(1, docs.search(OWNER, "散射").size());
+        assertEquals(1, docs.search(OTHER, "散射").size());
+        assertEquals(0, docs.search(OTHER, "分支一").size());
+        // 删除别人的课题不影响我的
+        experiments.deleteProject(OTHER, "demo");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> mineAfter = (List<Map<String, Object>>) docs.buildTree(OWNER).get("projects");
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> othersAfter = (List<Map<String, Object>>) docs.buildTree(OTHER).get("projects");
+        assertEquals(1, mineAfter.size());
+        assertEquals(0, othersAfter.size());
     }
 
     @Test
@@ -182,7 +230,7 @@ class ExperimentIntegrationTest {
         assertTrue(versionRepo.count() > 0);
         assertTrue(branchRepo.count() > 0);
 
-        experiments.deleteProject("demo");
+        experiments.deleteProject(OWNER, "demo");
         assertEquals(0, projectRepo.count());
         assertEquals(0, versionRepo.count());
         assertEquals(0, branchRepo.count());
@@ -192,8 +240,8 @@ class ExperimentIntegrationTest {
     @DisplayName("非法路径被拒绝")
     void badPath() {
         seedTree();
-        assertThrows(ApiException.class, () -> docs.readDoc("etc/passwd"));
-        assertThrows(ApiException.class, () -> docs.readDoc("projects/demo/nope/project.md"));
+        assertThrows(ApiException.class, () -> docs.readDoc(OWNER, "etc/passwd"));
+        assertThrows(ApiException.class, () -> docs.readDoc(OWNER, "projects/demo/nope/project.md"));
     }
 
     @Test
@@ -201,11 +249,11 @@ class ExperimentIntegrationTest {
     void deleteRules() {
         seedTree();
         ApiException e = assertThrows(ApiException.class,
-                () -> docs.deleteDoc("projects/demo/v1/version.md"));
+                () -> docs.deleteDoc(OWNER, "projects/demo/v1/version.md"));
         assertEquals(400, e.getStatus());
 
-        docs.deleteDoc("projects/demo/v1/branches/b2.md");
-        assertEquals(1, experiments.listBranches("demo", "v1").size());
+        docs.deleteDoc(OWNER, "projects/demo/v1/branches/b2.md");
+        assertEquals(1, experiments.listBranches(OWNER, "demo", "v1").size());
     }
 
     @Test

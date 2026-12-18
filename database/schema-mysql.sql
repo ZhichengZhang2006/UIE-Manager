@@ -19,11 +19,35 @@ CREATE DATABASE uie_manager
 USE uie_manager;
 
 -- ------------------------------------------------------------
+-- 用户：管理员 / 导师 / 学生，三位角色共用一张表
+-- 每个业务实体用 owner_id 归属到用户，实现数据隔离
+-- ------------------------------------------------------------
+CREATE TABLE app_user (
+    id            BIGINT       NOT NULL AUTO_INCREMENT,
+    username      VARCHAR(60)  NOT NULL COMMENT '登录名，唯一',
+    password_hash VARCHAR(100) NOT NULL COMMENT 'BCrypt 哈希，不存明文',
+    display_name  VARCHAR(100)          DEFAULT '' COMMENT '显示名称',
+    role          VARCHAR(20)  NOT NULL DEFAULT 'STUDENT'
+                  COMMENT 'ADMIN / MENTOR / STUDENT',
+    mentor_id     BIGINT                DEFAULT NULL COMMENT '学生所属导师的 user.id',
+    email         VARCHAR(120)          DEFAULT '',
+    enabled       BIT(1)       NOT NULL DEFAULT b'1' COMMENT '账号是否可用',
+    created_at    DATETIME(6)  NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_username (username),
+    KEY idx_user_role (role),
+    KEY idx_user_mentor (mentor_id),
+    CONSTRAINT fk_user_mentor FOREIGN KEY (mentor_id)
+        REFERENCES app_user (id)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '用户账号';
+
+-- ------------------------------------------------------------
 -- 课题：一级容器
 -- ------------------------------------------------------------
 CREATE TABLE project (
     id          BIGINT       NOT NULL AUTO_INCREMENT,
-    slug        VARCHAR(120) NOT NULL COMMENT '课题标识，唯一',
+    owner_id    BIGINT       NOT NULL COMMENT '所属用户（数据隔离键）',
+    slug        VARCHAR(120) NOT NULL COMMENT '课题标识，同一用户下唯一',
     title       VARCHAR(200) NOT NULL DEFAULT '' COMMENT '显示标题',
     summary     VARCHAR(1000)         DEFAULT '' COMMENT '一句话说明',
     status      VARCHAR(40)  NOT NULL DEFAULT 'active'
@@ -35,7 +59,10 @@ CREATE TABLE project (
     created_at  DATETIME(6)  NOT NULL,
     updated_at  DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_project_slug (slug)
+    UNIQUE KEY uk_project_owner_slug (owner_id, slug),
+    KEY idx_project_owner (owner_id),
+    CONSTRAINT fk_project_owner FOREIGN KEY (owner_id)
+        REFERENCES app_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '课题';
 
 -- ------------------------------------------------------------
@@ -92,9 +119,11 @@ CREATE TABLE experiment_branch (
 
 -- ------------------------------------------------------------
 -- 中转站工单：一次「方案 → 报告 → 分析」的交接回合
+-- 工单号在同一用户下唯一（不同用户可使用相同的课题 slug 与回合号）
 -- ------------------------------------------------------------
 CREATE TABLE handoff_ticket (
     id           BIGINT       NOT NULL AUTO_INCREMENT,
+    owner_id     BIGINT       NOT NULL COMMENT '所属用户（数据隔离键）',
     ticket       VARCHAR(200) NOT NULL COMMENT '模型__分支短名__三位回合号',
     model        VARCHAR(120)          DEFAULT '',
     branch       VARCHAR(120)          DEFAULT '',
@@ -111,14 +140,16 @@ CREATE TABLE handoff_ticket (
     created_at   DATETIME(6)  NOT NULL,
     updated_at   DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uk_ticket (ticket),
-    KEY idx_ticket_model (model, seq_no)
+    UNIQUE KEY uk_ticket_owner (owner_id, ticket),
+    KEY idx_ticket_model (owner_id, model, seq_no),
+    CONSTRAINT fk_ticket_owner FOREIGN KEY (owner_id)
+        REFERENCES app_user (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT = '中转站工单';
 
 -- ------------------------------------------------------------
 -- 交付说明
 -- ------------------------------------------------------------
 -- 本脚本只建结构。示例业务数据由应用首次启动时自动装载
--- （backend/src/main/resources/seed/experiments.json）。
+-- （backend/src/main/resources/seed/experiments.json，含用户、课题、分支与工单）。
 -- 若需要「带数据的完整备份」，请在应用跑过一次后执行：
 --     mysqldump -u root -p uie_manager > database/dump-with-seed.sql

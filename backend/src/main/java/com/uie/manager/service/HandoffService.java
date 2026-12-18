@@ -13,6 +13,7 @@ import java.util.*;
 
 /**
  * 中转站：只做接收 / 记录 / 归档，不调度、不监控、不判成败。
+ * 所有操作按 ownerId 隔离。
  */
 @Service
 public class HandoffService {
@@ -41,11 +42,11 @@ public class HandoffService {
     /* ---------------- 查询 ---------------- */
 
     @Transactional(readOnly = true)
-    public Map<String, Object> listTickets() {
+    public Map<String, Object> listTickets(Long ownerId) {
         List<Map<String, Object>> active = new ArrayList<>();
-        for (HandoffTicket t : repo.findByArchivedFalseOrderByModelAscSeqDesc()) active.add(brief(t));
+        for (HandoffTicket t : repo.findByOwnerIdAndArchivedFalseOrderByModelAscSeqDesc(ownerId)) active.add(brief(t));
         List<Map<String, Object>> archived = new ArrayList<>();
-        for (HandoffTicket t : repo.findByArchivedTrueOrderByModelAscSeqDesc()) archived.add(brief(t));
+        for (HandoffTicket t : repo.findByOwnerIdAndArchivedTrueOrderByModelAscSeqDesc(ownerId)) archived.add(brief(t));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("tickets", active);
         out.put("archived", archived);
@@ -53,10 +54,10 @@ public class HandoffService {
     }
 
     @Transactional(readOnly = true)
-    public List<Map<String, Object>> listByBranch(String model, String branch, String branchPath) {
+    public List<Map<String, Object>> listByBranch(Long ownerId, String model, String branch, String branchPath) {
         List<HandoffTicket> all = new ArrayList<>();
-        all.addAll(repo.findByArchivedFalseOrderByModelAscSeqDesc());
-        all.addAll(repo.findByArchivedTrueOrderByModelAscSeqDesc());
+        all.addAll(repo.findByOwnerIdAndArchivedFalseOrderByModelAscSeqDesc(ownerId));
+        all.addAll(repo.findByOwnerIdAndArchivedTrueOrderByModelAscSeqDesc(ownerId));
         all.sort(Comparator.comparing(HandoffTicket::getSeq, Comparator.nullsLast(Integer::compareTo)));
 
         List<Map<String, Object>> out = new ArrayList<>();
@@ -73,19 +74,18 @@ public class HandoffService {
     }
 
     @Transactional(readOnly = true)
-    public Map<String, Object> getTicket(String ticket, boolean archived) {
-        HandoffTicket t = repo.findByTicket(ticket).orElse(null);
-        if (t == null && !archived) t = repo.findByTicket(ticket).orElse(null);
+    public Map<String, Object> getTicket(Long ownerId, String ticket, boolean archived) {
+        HandoffTicket t = repo.findByOwnerIdAndTicket(ownerId, ticket).orElse(null);
         if (t == null) throw ApiException.notFound("工单 " + ticket);
         return detail(t);
     }
 
     @Transactional(readOnly = true)
-    public int nextSeq(String model, String branch) {
+    public int nextSeq(Long ownerId, String model, String branch) {
         String m = Texts.slugify(model, 40);
         String b = Texts.slugify(branch, 40);
         int max = 0;
-        for (HandoffTicket t : repo.findAll()) {
+        for (HandoffTicket t : repo.findByOwnerId(ownerId)) {
             if (m.equals(Texts.slugify(t.getModel(), 40)) && b.equals(Texts.slugify(t.getBranch(), 40))) {
                 if (t.getSeq() != null && t.getSeq() > max) max = t.getSeq();
             }
@@ -96,25 +96,27 @@ public class HandoffService {
     /* ---------------- 建档与流转 ---------------- */
 
     @Transactional
-    public Map<String, Object> createTicket(Map<String, Object> body) {
+    public Map<String, Object> createTicket(Long ownerId, Map<String, Object> body) {
         String model = Texts.slugify(str(body.get("model")), 40);
         String branch = Texts.slugify(str(body.get("branch")), 40);
         if (model.isEmpty()) throw ApiException.badRequest("模型名不能为空");
         if (branch.isEmpty()) throw ApiException.badRequest("分支短名不能为空");
 
-        int seq = body.get("seq") == null ? nextSeq(model, branch) : toInt(body.get("seq"), 1);
+        int seq = body.get("seq") == null ? nextSeq(ownerId, model, branch) : toInt(body.get("seq"), 1);
         String ticket = model + "__" + branch + "__" + String.format("%03d", seq);
-        if (repo.existsByTicket(ticket)) {
+        if (repo.existsByOwnerIdAndTicket(ownerId, ticket)) {
             throw new ApiException(409, "conflict", "工单 " + ticket + " 已存在");
         }
 
         HandoffTicket t = new HandoffTicket();
+        t.setOwnerId(ownerId);
         t.setTicket(ticket);
         t.setModel(model);
         t.setBranch(branch);
         t.setBranchPath(str(body.get("branchPath")));
         t.setSeq(seq);
         t.setStatus("TO_DESKTOP");
+        t.setUpdatedAt(Instant.now());
         String plan = str(body.get("plan"));
         if (!plan.isEmpty()) {
             t.setPlan(plan);
@@ -126,9 +128,9 @@ public class HandoffService {
 
     /** 收件：把方案 / 报告 / 分析写进对应槽位。 */
     @Transactional
-    public Map<String, Object> intake(Map<String, Object> body) {
+    public Map<String, Object> intake(Long ownerId, Map<String, Object> body) {
         String ticket = str(body.get("ticket"));
-        HandoffTicket t = repo.findByTicket(ticket)
+        HandoffTicket t = repo.findByOwnerIdAndTicket(ownerId, ticket)
                 .orElseThrow(() -> ApiException.notFound("工单 " + ticket));
 
         String slot = str(body.get("slot"));
@@ -158,10 +160,10 @@ public class HandoffService {
     }
 
     @Transactional
-    public Map<String, Object> moveTicket(Map<String, Object> body) {
+    public Map<String, Object> moveTicket(Long ownerId, Map<String, Object> body) {
         String ticket = str(body.get("ticket"));
         String to = str(body.get("to"));
-        HandoffTicket t = repo.findByTicket(ticket)
+        HandoffTicket t = repo.findByOwnerIdAndTicket(ownerId, ticket)
                 .orElseThrow(() -> ApiException.notFound("工单 " + ticket));
 
         if (!STATUS_LABEL.containsKey(to)) throw ApiException.badRequest("未知状态: " + to);
@@ -177,9 +179,9 @@ public class HandoffService {
     }
 
     @Transactional
-    public Map<String, Object> setNote(Map<String, Object> body) {
+    public Map<String, Object> setNote(Long ownerId, Map<String, Object> body) {
         String ticket = str(body.get("ticket"));
-        HandoffTicket t = repo.findByTicket(ticket)
+        HandoffTicket t = repo.findByOwnerIdAndTicket(ownerId, ticket)
                 .orElseThrow(() -> ApiException.notFound("工单 " + ticket));
         t.setUpdatedAt(Instant.now());
         repo.save(t);
@@ -188,8 +190,8 @@ public class HandoffService {
 
     /** 导出合并 Markdown：方案 + 报告 + 分析。 */
     @Transactional(readOnly = true)
-    public String exportTicket(String ticket) {
-        HandoffTicket t = repo.findByTicket(ticket)
+    public String exportTicket(Long ownerId, String ticket) {
+        HandoffTicket t = repo.findByOwnerIdAndTicket(ownerId, ticket)
                 .orElseThrow(() -> ApiException.notFound("工单 " + ticket));
         StringBuilder sb = new StringBuilder();
         sb.append("# ").append(t.getTicket()).append("\n\n");
@@ -208,9 +210,9 @@ public class HandoffService {
 
     /** 台账：每个课题一行，取该课题最近一个未归档工单的状态。 */
     @Transactional(readOnly = true)
-    public Map<String, Object> buildLedger(List<Map<String, String>> projects) {
+    public Map<String, Object> buildLedger(Long ownerId, List<Map<String, String>> projects) {
         List<Map<String, Object>> rows = new ArrayList<>();
-        List<HandoffTicket> all = repo.findByArchivedFalseOrderByModelAscSeqDesc();
+        List<HandoffTicket> all = repo.findByOwnerIdAndArchivedFalseOrderByModelAscSeqDesc(ownerId);
 
         for (Map<String, String> p : projects) {
             String slug = p.get("slug");
