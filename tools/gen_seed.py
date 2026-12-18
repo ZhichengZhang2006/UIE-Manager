@@ -723,8 +723,9 @@ def branch(slug, title, order, status, summary, body, metrics=None, tags=None, d
         m["dataset"] = dataset
     return {"slug": slug, "content": fm(**m) + "\n\n" + body.strip() + "\n"}
 
-def version(slug, title, order, status, summary, body):
-    return {"slug": slug, "content": fm(title=title, order=order, status=status, summary=summary, tags=["示例"]) + "\n\n" + body.strip() + "\n"}
+def version(slug, title, order, status, summary, body, branches=None):
+    return {"slug": slug, "content": fm(title=title, order=order, status=status, summary=summary, tags=["示例"]) + "\n\n" + body.strip() + "\n",
+            "branches": branches or []}
 
 def project(slug, owner, title, order, status, summary, body, versions):
     return {"slug": slug, "owner": owner,
@@ -760,7 +761,7 @@ p4 = project(
 ## 并行分支说明
 - `color-prior`：颜色先验增强
 - `edge-enhance`：边缘增强
-""", ) | {"branches": [
+""", branches=[
             branch("color-prior", "A · 颜色先验增强", 1, "done", "用灰度世界假设做颜色恢复。",
                    """
 # A · 颜色先验增强
@@ -789,7 +790,7 @@ p4 = project(
 | mIoU | 0.734 |
 | Dice | 0.819 |
 """, metrics={"mIoU": "0.734", "Dice": "0.819"}, date="2026-11-23"),
-        ]},
+        ]),
         version("v1.1-joint", "1.1 · 联合训练", 2, "active", "把增强网络与分割损失联合起来训练。", """
 # 1.1 · 联合训练
 
@@ -798,7 +799,7 @@ p4 = project(
 
 ## 进行中的分支
 - `joint-train`：联合训练
-""", ) | {"branches": [
+""", branches=[
             branch("joint-train", "C · 端到端联合训练", 1, "running", "增强网络 + 分割网络端到端优化。",
                    """
 # C · 端到端联合训练
@@ -809,7 +810,7 @@ p4 = project(
 ## 初步结果
 验证集 mIoU 0.741（尚未收敛）。
 """, metrics={"mIoU": "0.741"}, date="2026-12-01"),
-        ]},
+        ]),
     ])
 projects.append(p4)
 
@@ -836,7 +837,7 @@ p5 = project(
 ## 并行分支说明
 - `udcp`：UDCP 方法复现
 - `red-channel`：红通道补偿
-""", ) | {"branches": [
+""", branches=[
             branch("udcp", "A · UDCP 复现", 1, "done", "复现 UDCP 的透射率估计流程。",
                    """
 # A · UDCP 复现
@@ -859,13 +860,13 @@ p5 = project(
 | PSNR | 23.05 |
 | SSIM | 0.803 |
 """, metrics={"PSNR": "23.05", "SSIM": "0.803"}, date="2026-11-19"),
-        ]},
+        ]),
         version("v1.1-perceptual", "1.1 · 感知质量优化", 2, "active", "引入感知损失改善观感。", """
 # 1.1 · 感知质量优化
 
 ## 版本目标
 在物理复原基础上加入感知损失，减轻结果发灰的问题。
-""", ) | {"branches": [
+""", branches=[
             branch("perceptual-loss", "C · 感知损失约束", 1, "active", "加入感知损失，改善颜色与纹理。",
                    """
 # C · 感知损失约束
@@ -878,7 +879,7 @@ p5 = project(
 | SSIM | 0.812 |
 | UIQM | 2.96 |
 """, metrics={"PSNR": "23.41", "SSIM": "0.812", "UIQM": "2.96"}, date="2026-12-02"),
-        ]},
+        ]),
     ])
 projects.append(p5)
 
@@ -905,7 +906,7 @@ p6 = project(
 ## 并行分支说明
 - `retinex`：Retinex 分解
 - `zero-dce`：零参考曲线估计
-""", ) | {"branches": [
+""", branches=[
             branch("retinex", "A · Retinex 分解", 1, "active", "多尺度 Retinex 提升亮度。",
                    """
 # A · Retinex 分解
@@ -924,7 +925,7 @@ p6 = project(
 ## 状态
 计划中：等待算力资源占用结束后开始实验。
 """, metrics={"UIQM": "待测"}, date="2026-12-05"),
-        ]},
+        ]),
     ])
 projects.append(p6)
 
@@ -951,7 +952,7 @@ p7 = project(
 ## 并行分支说明
 - `method-taxonomy`：方法分类
 - `metric-review`：指标评述
-""", ) | {"branches": [
+""", branches=[
             branch("method-taxonomy", "A · 方法分类体系", 1, "active", "按物理模型/学习式/混合式三类梳理方法。",
                    """
 # A · 方法分类体系
@@ -966,7 +967,7 @@ p7 = project(
 ## 进展
 发现多个数据集上 SSIM 与主观打分相关性偏低，需要分场景讨论。
 """, metrics={"已评述指标": "6"}, date="2026-12-01"),
-        ]},
+        ]),
     ])
 projects.append(p7)
 
@@ -993,7 +994,7 @@ p8 = project(
 ## 并行分支说明
 - `frame-consistency`：逐帧一致性测量
 - `optical-flow`：光流约束
-""", ) | {"branches": [
+""", branches=[
             branch("frame-consistency", "A · 逐帧一致性测量", 1, "active", "逐帧增强后计算相邻帧的时序误差。",
                    """
 # A · 逐帧一致性测量
@@ -1016,7 +1017,7 @@ p8 = project(
 | 时序误差 | 0.041 |
 | 闪烁评分 | 0.29 |
 """, metrics={"时序误差": "0.041", "闪烁评分": "0.29"}, date="2026-12-02"),
-        ]},
+        ]),
     ])
 projects.append(p8)
 
@@ -1190,6 +1191,199 @@ tickets.append({
     "seq": 1, "status": "DESKTOP_DONE", "archived": False,
     "plan": plan7, "report": report7, "review": "",
 })
+
+# ---------- 超级管理员：巡检演示与异常复核 ----------
+# 直接从课题树取得版本和分支，避免回合路径与目录树不一致。
+harbor = project(
+    "harbor-sign", "admin", "港池巡检 · 铭牌辨读（示例）", 1, "active",
+    "从补光反光到端侧部署，跟踪 200 张铭牌的整牌识别率与处理耗时。",
+    """
+# 港池巡检 · 铭牌辨读
+
+> 教学示例。图像、设备与测量值均为模拟数据。
+
+巡检机器人靠近闸门时，灯光会在金属铭牌上留下白斑。值班员需要读出完整编号，漏一个字符也要回看录像。
+
+## 怎样判定改进
+
+固定 200 张图，其中 80 张有强反光，120 张为普通光照。沿用同一个识别器，逐张比对整串编号。整牌识别率至少达到 90%，部署后每帧耗时的第 95 百分位数不超过 20 ms。
+
+## 复盘顺序
+
+1. 打开「局部高光保护」，对照回合 001 和 002，查看阈值调整挽回了哪些编号。
+2. 与「全局增益基线」比较，确认普通光照下的表现没有下降。
+3. 在 2.0 版查看量化报告。夜间回放尚未执行，白天数据不能代替夜间验收。
+""", [])
+clarity = version("v1.0-clarity", "1.0 · 反光抑制", 1, "done",
+                  "固定识别器，只改变高光区域的增强方式。", """
+# 反光抑制
+
+| 方案 | 强反光读对 | 普通光读对 | 整牌识别率 |
+|---|---:|---:|---:|
+| 全局增益 | 48/80 | 110/120 | 79% |
+| 局部保护 001 | 64/80 | 110/120 | 87% |
+| 局部保护 002 | 72/80 | 110/120 | 91% |
+
+新增的 24 次正确识别全部来自强反光组。保留回合 002 的参数，进入端侧测试。
+""")
+clarity["branches"] = [
+    branch("glare-mask", "局部高光保护", 1, "done",
+           "两轮调整后读对 182 张，比全局增益多读对 24 张。", """
+# 局部高光保护
+
+## 为什么要再做一轮
+
+第一轮只保护亮度达到 245 的像素。检查误读样本时发现，白斑外沿的细笔画已经发白，亮度却只有 230 至 244。第二轮把阈值降到 230，其余参数保持不变。
+
+| 回合 | 阈值 | 读对张数 | 识别率 | P95 耗时 |
+|---|---:|---:|---:|---:|
+| 001 | 245 | 174 | 87% | 22 ms |
+| 002 | 230 | 182 | 91% | 23 ms |
+
+## 决定
+
+将阈值 230 交给部署组。当前耗时超过预算 3 ms，下一版先尝试 INT8 量化。两个回合的方案、报告与分析均可在下方查阅。
+""", metrics={"识别率(%)": "91", "读对(张)": "182", "P95(ms)": "23"},
+           tags=["高光保护", "阈值复核"], date="2026-12-05", src="全局增益基线", dataset="Pier-200"),
+    branch("global-gain", "全局增益基线", 2, "done",
+           "统一提亮后，强反光组仍有 32 张铭牌读错。", """
+# 全局增益基线
+
+将亮度乘以 1.4，再截断到 255。普通光照下有 110 张读对，强反光下只有 48 张读对。
+
+## 失败样本
+
+样本 P-037 的编号末位为 8，白斑盖住上半部后被误读为 6。对照原图仍能辨认上沿，说明提亮时需要单独保护高光。
+""", metrics={"识别率(%)": "79", "读对(张)": "158", "P95(ms)": "12"},
+           tags=["基线", "误读"], date="2026-11-26", src="原始图像", dataset="Pier-200"),
+]
+edge = version("v2.0-edge", "2.0 · 端侧验收", 2, "active",
+               "先用白天样本检查量化损失，再独立验证夜间表现。", """
+# 端侧验收
+
+将 1.0 的高光保护参数固定在 230，识别器与图像顺序保持一致。
+
+- 白天回放已交报告，待复核两张新增误读的图片。
+- 夜间回放使用独立的 60 张图，尚未收件。两组结果分别记录。
+""")
+edge["branches"] = [
+    branch("int8-calib", "INT8 量化复核", 1, "running",
+           "每帧 P95 降到 16 ms，需复核新增的两次误读。", """
+# INT8 量化复核
+
+| 精度 | 读对张数 | 识别率 | P95 耗时 |
+|---|---:|---:|---:|
+| 浮点 | 182 | 91% | 23 ms |
+| INT8 | 180 | 90% | 16 ms |
+
+量化后每帧节约 7 ms。请复核 P-041 和 P-176 的小字号区域，再决定是否接受一个百分点的下降。
+""", metrics={"识别率(%)": "90", "读对(张)": "180", "P95(ms)": "16"},
+           tags=["量化", "部署"], date="2026-12-09", src="局部高光保护", dataset="Pier-200"),
+    branch("night-replay", "夜间回放", 2, "planned",
+           "待执行 60 张夜间图像的独立验收。", """
+# 夜间回放
+
+按直射灯、侧光、弱光各选 20 张，逐组记录读错的编号与 P95 耗时。每组至少读对 18 张，且每组 P95 不超过 20 ms 才通过。
+
+## 待交付
+
+交回分组结果表和误读样本清单。当前只有方案，尚无测量值。
+""", tags=["夜间", "待执行"], date="2026-12-10", src="INT8 量化复核", dataset="Pier-Night-60"),
+]
+harbor["versions"] = [clarity, edge]
+
+video = project("buoy-video", "admin", "浮标视频 · 闪烁排查（示例）", 2, "active",
+                "用同一段浮标视频对照两种增益策略，演示如何发现错投的报告。", """
+# 浮标视频 · 闪烁排查
+
+> 本课题使用模拟视频与虚构指标，供工单复核演练。
+
+浪花经过镜头时，逐帧曝光补偿会让固定的浮标忽明忽暗。取连续 300 帧，在浮标白色区域记录亮度变化。
+
+## 复核提示
+
+「固定增益」已有完整记录。「运动门控」收到的报告引用了固定增益的方案。先核对方案哈希，错投数据不参与比较。
+""", [])
+stability = version("v1.0-stability", "1.0 · 亮度稳定性", 1, "active",
+                    "固定取样区域，用相邻帧的平均亮度差衡量闪烁。", """
+# 亮度稳定性
+
+在同一个白色标记区取平均亮度，计算 299 对相邻帧的亮度差绝对值，再求均值。数值越低，亮度越稳定。
+
+固定增益作为对照。运动门控的报告尚未通过验身，暂不下结论。
+""")
+stability["branches"] = [
+    branch("fixed-gain", "固定增益", 1, "done", "冻结增益后，平均亮度差由 6.8 降至 3.2。", """
+# 固定增益
+
+用前 15 帧估计曝光增益并固定。平均亮度差下降，但进入阴影后的 26 帧明显偏暗。
+
+下一步仅在浮标进入阴影时更新增益，观察闪烁是否反弹。
+""", metrics={"平均亮度差": "3.2", "偏暗帧": "26"}, tags=["对照", "已归档"],
+           date="2026-12-06", src="逐帧补偿", dataset="Buoy-300"),
+    branch("motion-gate", "运动门控 · 错投演练", 2, "paused", "报告引用了固定增益的方案，暂停采纳结果。", """
+# 运动门控 · 错投演练
+
+## 异常原因
+
+报告写明整段冻结增益，方案却要求连续 5 帧进入阴影才更新。工单故意附上另一条分支的报告，用于演示验身告警。
+
+## 处理方式
+
+保留当前方案，退回错投报告。执行端重新运行后，核对方案哈希与样本范围，再填写分析。此处不填入错投指标。
+""", tags=["验身", "错投演练"], date="2026-12-11", src="固定增益", dataset="Buoy-300"),
+]
+video["versions"] = [stability]
+projects.extend([harbor, video])
+
+
+def admin_round(model, branch_slug, seq, date, title, plan, report="", review="",
+                archived=False, report_source=None):
+    ver, = (v for v in model["versions"] if any(b["slug"] == branch_slug for b in v["branches"]))
+    plan_doc = fm(title=title + "方案", date=date) + "\n\n## 执行步骤\n" + plan + "\n"
+    report_doc = ""
+    if report:
+        report_doc = fm(title=title + "报告", date=date, plan_hash=plan_hash(plan_doc))
+        report_doc += "\n\n## 回放记录（模拟）\n" + report + "\n"
+    if report_source:
+        report_doc = report_source["report"]  # 保留原报告声明的哈希，演示错投
+    status = "TO_WEB" if review else "DESKTOP_DONE" if report_doc else "TO_DESKTOP"
+    ticket = {
+        "owner": model["owner"], "model": model["slug"], "branch": branch_slug,
+        "branchPath": f"projects/{model['slug']}/{ver['slug']}/branches/{branch_slug}.md",
+        "seq": seq, "status": "ARCHIVED" if archived else status, "archived": archived,
+        "plan": plan_doc, "report": report_doc,
+        "review": fm(title=title + "分析", date=date) + "\n\n## 判断与下一步\n" + review + "\n" if review else "",
+    }
+    tickets.append(ticket)
+    return ticket
+
+
+admin_round(harbor, "global-gain", 1, "2026-11-26", "全局增益基线",
+            "固定识别器，对 Pier-200 全部图像使用 1.4 倍增益。按整串编号计分，分开统计两种光照。",
+            "强反光 48/80，普通光 110/120，合计 158/200。P95 为 12 ms。",
+            "普通光下表现稳定，强反光组有 32 次误读。下一轮保护白斑周围的笔画。", archived=True)
+admin_round(harbor, "glare-mask", 1, "2026-12-01", "高光阈值 245",
+            "复用全局增益基线，在亮度达到 245 的区域停止提亮。记录识别率和误读位置。",
+            "强反光 64/80，普通光 110/120，共 174/200。识别率 87%，P95 为 22 ms。",
+            "还差 6 张才能达到 90%。检查白斑外沿发现亮度 230 至 244 的笔画仍被冲淡，下一轮把阈值降到 230。", archived=True)
+admin_round(harbor, "glare-mask", 2, "2026-12-05", "高光阈值 230",
+            "沿用回合 001 的 200 张图与识别器，仅将阈值从 245 调到 230。要求至少读对 180 张且普通光组不退步。",
+            "强反光 72/80，普通光 110/120，共 182/200。识别率 91%，P95 为 23 ms。P-037 的末位已正确读成 8。",
+            "较上一轮多读对 8 张，普通光组持平。冻结阈值 230，转入 2.0 版量化测试，目标是将 P95 降到 20 ms 以内。")
+admin_round(harbor, "int8-calib", 1, "2026-12-09", "端侧量化",
+            "用独立校准集导出 INT8 模型，固定高光阈值 230。在同一设备上回放 Pier-200，记录识别率和 P95。",
+            "读对 180/200，识别率 90%，P95 为 16 ms。新增误读 P-041、P-176，均为小字号。")
+admin_round(harbor, "night-replay", 1, "2026-12-10", "夜间分组回放",
+            "加载量化模型。对直射灯、侧光、弱光各回放 20 张图，每组至少读对 18 张且 P95 不超过 20 ms。交回分组统计与误读编号。")
+fixed = admin_round(video, "fixed-gain", 1, "2026-12-06", "固定增益",
+                    "用前 15 帧估计增益，整段冻结。计算 Buoy-300 中浮标白色区域的相邻帧平均亮度差。",
+                    "整段冻结增益，299 对相邻帧的平均亮度差为 3.2，逐帧补偿为 6.8。阴影段有 26 帧偏暗。",
+                    "冻结增益可以抑制闪烁。需增加阴影触发条件，减少偏暗帧。", archived=True)
+admin_round(video, "motion-gate", 1, "2026-12-11", "运动门控",
+            "浮标连续 5 帧进入阴影才更新增益。报告中列出触发帧号、偏暗帧数与平均亮度差。",
+            report_source=fixed)
+
 
 # ---------- 输出 ----------
 out = {"wipe": True, "users": users, "projects": projects, "tickets": tickets}

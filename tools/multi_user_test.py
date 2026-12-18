@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""多用户 / 角色权限 / 数据隔离 / 示例数据 API 验证（57 项断言）。
+"""多用户 / 角色权限 / 数据隔离 / 示例数据 API 验证（64 项断言）。
 
 需服务已启动，并建议在**刚重置过的示例库**上运行（脚本会创建临时用户与项目）。
 用法：先 python tools/reset_db.py 并重启服务，再 python tools/multi_user_test.py
@@ -128,6 +128,28 @@ users = {u["username"]: u for u in r}
 check("管理员看到全部 8 个用户", st == 200 and len(users) == 8
       and {"admin", "zhangwei", "limin", "wanghao", "chenjing", "liuyang", "zhaoxue", "sunqi"} == set(users), list(users))
 check("管理员视图带统计（王浩 3 课题）", users["wanghao"]["stats"]["projects"] == 3, users["wanghao"]["stats"])
+# 管理员自己的实验空间和工单，不使用 asUserId。
+stats = users["admin"]["stats"]
+check("管理员示例规模", [stats[k] for k in ("projects", "versions", "branches", "tickets")] == [2, 3, 6, 7], stats)
+st, tree = adm("GET", "/api/tree")
+paths = {b["path"] for p in tree["projects"] for v in p["versions"] for b in v["branches"]}
+st, rounds = adm("GET", "/api/handoff/list")
+all_rounds = rounds["tickets"] + rounds["archived"]
+check("管理员工单覆盖全部分支", len(paths) == 6 and paths == {t["branchPath"] for t in all_rounds})
+check("四种流转状态及归档标识一致",
+      {t["status"] for t in all_rounds} == {"TO_DESKTOP", "DESKTOP_DONE", "TO_WEB", "ARCHIVED"}
+      and all(t["archived"] == (t["status"] == "ARCHIVED") for t in all_rounds))
+st, chain = adm("GET", "/api/handoff/by-branch?model=harbor-sign&branch=glare-mask")
+check("高光保护两个回合都包含方案、报告与分析",
+      [t["seq"] for t in chain["tickets"]] == [1, 2] and all(
+          t["verifyState"] == "ok" and all(t["has"].values()) for t in chain["tickets"]))
+check("仅错投演练验身失败",
+      [t["branch"] for t in all_rounds if t["verifyState"] == "mismatch"] == ["motion-gate"])
+st, export = adm("GET", "/api/handoff/export?ticket=harbor-sign__glare-mask__002")
+check("管理员第二轮可导出完整记录", st == 200 and all(
+      x in export["markdown"] for x in ("## 方案", "## 报告", "## 分析与下一步", "182/200")))
+st, r = wang("GET", "/api/doc?path=projects/harbor-sign/project.md")
+check("学生无法读取管理员的示例课题", st == 404, st)
 st, r = adm("GET", f"/api/tree?asUserId={wid}")
 check("管理员可查看任意用户的数据", st == 200 and len(r["projects"]) == 3, len(r.get("projects", [])))
 # 新建用户

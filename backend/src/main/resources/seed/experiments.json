@@ -268,6 +268,62 @@
           ]
         }
       ]
+    },
+    {
+      "slug": "harbor-sign",
+      "owner": "admin",
+      "content": "---\ntitle: 港池巡检 · 铭牌辨读（示例）\norder: 1\nstatus: active\nsummary: 从补光反光到端侧部署，跟踪 200 张铭牌的整牌识别率与处理耗时。\ntags: [示例]\ndate: 2026-11-20\n---\n\n# 港池巡检 · 铭牌辨读\n\n> 教学示例。图像、设备与测量值均为模拟数据。\n\n巡检机器人靠近闸门时，灯光会在金属铭牌上留下白斑。值班员需要读出完整编号，漏一个字符也要回看录像。\n\n## 怎样判定改进\n\n固定 200 张图，其中 80 张有强反光，120 张为普通光照。沿用同一个识别器，逐张比对整串编号。整牌识别率至少达到 90%，部署后每帧耗时的第 95 百分位数不超过 20 ms。\n\n## 复盘顺序\n\n1. 打开「局部高光保护」，对照回合 001 和 002，查看阈值调整挽回了哪些编号。\n2. 与「全局增益基线」比较，确认普通光照下的表现没有下降。\n3. 在 2.0 版查看量化报告。夜间回放尚未执行，白天数据不能代替夜间验收。\n",
+      "versions": [
+        {
+          "slug": "v1.0-clarity",
+          "content": "---\ntitle: 1.0 · 反光抑制\norder: 1\nstatus: done\nsummary: 固定识别器，只改变高光区域的增强方式。\ntags: [示例]\n---\n\n# 反光抑制\n\n| 方案 | 强反光读对 | 普通光读对 | 整牌识别率 |\n|---|---:|---:|---:|\n| 全局增益 | 48/80 | 110/120 | 79% |\n| 局部保护 001 | 64/80 | 110/120 | 87% |\n| 局部保护 002 | 72/80 | 110/120 | 91% |\n\n新增的 24 次正确识别全部来自强反光组。保留回合 002 的参数，进入端侧测试。\n",
+          "branches": [
+            {
+              "slug": "glare-mask",
+              "content": "---\ntitle: 局部高光保护\norder: 1\nstatus: done\nsummary: 两轮调整后读对 182 张，比全局增益多读对 24 张。\ntags: [高光保护, 阈值复核]\nmetrics:\n  \"识别率(%)\": 91\n  \"读对(张)\": 182\n  \"P95(ms)\": 23\ndate: 2026-12-05\nfrom: 全局增益基线\ndataset: Pier-200\n---\n\n# 局部高光保护\n\n## 为什么要再做一轮\n\n第一轮只保护亮度达到 245 的像素。检查误读样本时发现，白斑外沿的细笔画已经发白，亮度却只有 230 至 244。第二轮把阈值降到 230，其余参数保持不变。\n\n| 回合 | 阈值 | 读对张数 | 识别率 | P95 耗时 |\n|---|---:|---:|---:|---:|\n| 001 | 245 | 174 | 87% | 22 ms |\n| 002 | 230 | 182 | 91% | 23 ms |\n\n## 决定\n\n将阈值 230 交给部署组。当前耗时超过预算 3 ms，下一版先尝试 INT8 量化。两个回合的方案、报告与分析均可在下方查阅。\n"
+            },
+            {
+              "slug": "global-gain",
+              "content": "---\ntitle: 全局增益基线\norder: 2\nstatus: done\nsummary: 统一提亮后，强反光组仍有 32 张铭牌读错。\ntags: [基线, 误读]\nmetrics:\n  \"识别率(%)\": 79\n  \"读对(张)\": 158\n  \"P95(ms)\": 12\ndate: 2026-11-26\nfrom: 原始图像\ndataset: Pier-200\n---\n\n# 全局增益基线\n\n将亮度乘以 1.4，再截断到 255。普通光照下有 110 张读对，强反光下只有 48 张读对。\n\n## 失败样本\n\n样本 P-037 的编号末位为 8，白斑盖住上半部后被误读为 6。对照原图仍能辨认上沿，说明提亮时需要单独保护高光。\n"
+            }
+          ]
+        },
+        {
+          "slug": "v2.0-edge",
+          "content": "---\ntitle: 2.0 · 端侧验收\norder: 2\nstatus: active\nsummary: 先用白天样本检查量化损失，再独立验证夜间表现。\ntags: [示例]\n---\n\n# 端侧验收\n\n将 1.0 的高光保护参数固定在 230，识别器与图像顺序保持一致。\n\n- 白天回放已交报告，待复核两张新增误读的图片。\n- 夜间回放使用独立的 60 张图，尚未收件。两组结果分别记录。\n",
+          "branches": [
+            {
+              "slug": "int8-calib",
+              "content": "---\ntitle: INT8 量化复核\norder: 1\nstatus: running\nsummary: 每帧 P95 降到 16 ms，需复核新增的两次误读。\ntags: [量化, 部署]\nmetrics:\n  \"识别率(%)\": 90\n  \"读对(张)\": 180\n  \"P95(ms)\": 16\ndate: 2026-12-09\nfrom: 局部高光保护\ndataset: Pier-200\n---\n\n# INT8 量化复核\n\n| 精度 | 读对张数 | 识别率 | P95 耗时 |\n|---|---:|---:|---:|\n| 浮点 | 182 | 91% | 23 ms |\n| INT8 | 180 | 90% | 16 ms |\n\n量化后每帧节约 7 ms。请复核 P-041 和 P-176 的小字号区域，再决定是否接受一个百分点的下降。\n"
+            },
+            {
+              "slug": "night-replay",
+              "content": "---\ntitle: 夜间回放\norder: 2\nstatus: planned\nsummary: 待执行 60 张夜间图像的独立验收。\ntags: [夜间, 待执行]\ndate: 2026-12-10\nfrom: INT8 量化复核\ndataset: Pier-Night-60\n---\n\n# 夜间回放\n\n按直射灯、侧光、弱光各选 20 张，逐组记录读错的编号与 P95 耗时。每组至少读对 18 张，且每组 P95 不超过 20 ms 才通过。\n\n## 待交付\n\n交回分组结果表和误读样本清单。当前只有方案，尚无测量值。\n"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "buoy-video",
+      "owner": "admin",
+      "content": "---\ntitle: 浮标视频 · 闪烁排查（示例）\norder: 2\nstatus: active\nsummary: 用同一段浮标视频对照两种增益策略，演示如何发现错投的报告。\ntags: [示例]\ndate: 2026-11-20\n---\n\n# 浮标视频 · 闪烁排查\n\n> 本课题使用模拟视频与虚构指标，供工单复核演练。\n\n浪花经过镜头时，逐帧曝光补偿会让固定的浮标忽明忽暗。取连续 300 帧，在浮标白色区域记录亮度变化。\n\n## 复核提示\n\n「固定增益」已有完整记录。「运动门控」收到的报告引用了固定增益的方案。先核对方案哈希，错投数据不参与比较。\n",
+      "versions": [
+        {
+          "slug": "v1.0-stability",
+          "content": "---\ntitle: 1.0 · 亮度稳定性\norder: 1\nstatus: active\nsummary: 固定取样区域，用相邻帧的平均亮度差衡量闪烁。\ntags: [示例]\n---\n\n# 亮度稳定性\n\n在同一个白色标记区取平均亮度，计算 299 对相邻帧的亮度差绝对值，再求均值。数值越低，亮度越稳定。\n\n固定增益作为对照。运动门控的报告尚未通过验身，暂不下结论。\n",
+          "branches": [
+            {
+              "slug": "fixed-gain",
+              "content": "---\ntitle: 固定增益\norder: 1\nstatus: done\nsummary: 冻结增益后，平均亮度差由 6.8 降至 3.2。\ntags: [对照, 已归档]\nmetrics:\n  \"平均亮度差\": 3.2\n  \"偏暗帧\": 26\ndate: 2026-12-06\nfrom: 逐帧补偿\ndataset: Buoy-300\n---\n\n# 固定增益\n\n用前 15 帧估计曝光增益并固定。平均亮度差下降，但进入阴影后的 26 帧明显偏暗。\n\n下一步仅在浮标进入阴影时更新增益，观察闪烁是否反弹。\n"
+            },
+            {
+              "slug": "motion-gate",
+              "content": "---\ntitle: 运动门控 · 错投演练\norder: 2\nstatus: paused\nsummary: 报告引用了固定增益的方案，暂停采纳结果。\ntags: [验身, 错投演练]\ndate: 2026-12-11\nfrom: 固定增益\ndataset: Buoy-300\n---\n\n# 运动门控 · 错投演练\n\n## 异常原因\n\n报告写明整段冻结增益，方案却要求连续 5 帧进入阴影才更新。工单故意附上另一条分支的报告，用于演示验身告警。\n\n## 处理方式\n\n保留当前方案，退回错投报告。执行端重新运行后，核对方案哈希与样本范围，再填写分析。此处不填入错投指标。\n"
+            }
+          ]
+        }
+      ]
     }
   ],
   "tickets": [
@@ -353,6 +409,90 @@
       "archived": false,
       "plan": "---\ntitle: 逐帧一致性测量方案\norder: 1\ndate: 2026-11-29\n---\n\n## 目标\n度量逐帧增强的闪烁程度，并验证光流约束的改善幅度。\n\n## 指标\n相邻帧时序误差与闪烁评分。\n",
       "report": "---\ntitle: 逐帧一致性测量报告\nplan_hash: 547d3fcb6c5d\ndate: 2026-12-02\n---\n\n## 结果\n逐帧时序误差 0.084，光流约束后降至 0.041；闪烁评分从 0.61 降到 0.29。\n",
+      "review": ""
+    },
+    {
+      "owner": "admin",
+      "model": "harbor-sign",
+      "branch": "global-gain",
+      "branchPath": "projects/harbor-sign/v1.0-clarity/branches/global-gain.md",
+      "seq": 1,
+      "status": "ARCHIVED",
+      "archived": true,
+      "plan": "---\ntitle: 全局增益基线方案\ndate: 2026-11-26\n---\n\n## 执行步骤\n固定识别器，对 Pier-200 全部图像使用 1.4 倍增益。按整串编号计分，分开统计两种光照。\n",
+      "report": "---\ntitle: 全局增益基线报告\ndate: 2026-11-26\nplan_hash: 16d52032532f\n---\n\n## 回放记录（模拟）\n强反光 48/80，普通光 110/120，合计 158/200。P95 为 12 ms。\n",
+      "review": "---\ntitle: 全局增益基线分析\ndate: 2026-11-26\n---\n\n## 判断与下一步\n普通光下表现稳定，强反光组有 32 次误读。下一轮保护白斑周围的笔画。\n"
+    },
+    {
+      "owner": "admin",
+      "model": "harbor-sign",
+      "branch": "glare-mask",
+      "branchPath": "projects/harbor-sign/v1.0-clarity/branches/glare-mask.md",
+      "seq": 1,
+      "status": "ARCHIVED",
+      "archived": true,
+      "plan": "---\ntitle: 高光阈值 245方案\ndate: 2026-12-01\n---\n\n## 执行步骤\n复用全局增益基线，在亮度达到 245 的区域停止提亮。记录识别率和误读位置。\n",
+      "report": "---\ntitle: 高光阈值 245报告\ndate: 2026-12-01\nplan_hash: 296a9c8c8974\n---\n\n## 回放记录（模拟）\n强反光 64/80，普通光 110/120，共 174/200。识别率 87%，P95 为 22 ms。\n",
+      "review": "---\ntitle: 高光阈值 245分析\ndate: 2026-12-01\n---\n\n## 判断与下一步\n还差 6 张才能达到 90%。检查白斑外沿发现亮度 230 至 244 的笔画仍被冲淡，下一轮把阈值降到 230。\n"
+    },
+    {
+      "owner": "admin",
+      "model": "harbor-sign",
+      "branch": "glare-mask",
+      "branchPath": "projects/harbor-sign/v1.0-clarity/branches/glare-mask.md",
+      "seq": 2,
+      "status": "TO_WEB",
+      "archived": false,
+      "plan": "---\ntitle: 高光阈值 230方案\ndate: 2026-12-05\n---\n\n## 执行步骤\n沿用回合 001 的 200 张图与识别器，仅将阈值从 245 调到 230。要求至少读对 180 张且普通光组不退步。\n",
+      "report": "---\ntitle: 高光阈值 230报告\ndate: 2026-12-05\nplan_hash: 7e9c91100deb\n---\n\n## 回放记录（模拟）\n强反光 72/80，普通光 110/120，共 182/200。识别率 91%，P95 为 23 ms。P-037 的末位已正确读成 8。\n",
+      "review": "---\ntitle: 高光阈值 230分析\ndate: 2026-12-05\n---\n\n## 判断与下一步\n较上一轮多读对 8 张，普通光组持平。冻结阈值 230，转入 2.0 版量化测试，目标是将 P95 降到 20 ms 以内。\n"
+    },
+    {
+      "owner": "admin",
+      "model": "harbor-sign",
+      "branch": "int8-calib",
+      "branchPath": "projects/harbor-sign/v2.0-edge/branches/int8-calib.md",
+      "seq": 1,
+      "status": "DESKTOP_DONE",
+      "archived": false,
+      "plan": "---\ntitle: 端侧量化方案\ndate: 2026-12-09\n---\n\n## 执行步骤\n用独立校准集导出 INT8 模型，固定高光阈值 230。在同一设备上回放 Pier-200，记录识别率和 P95。\n",
+      "report": "---\ntitle: 端侧量化报告\ndate: 2026-12-09\nplan_hash: 3f91d98ac719\n---\n\n## 回放记录（模拟）\n读对 180/200，识别率 90%，P95 为 16 ms。新增误读 P-041、P-176，均为小字号。\n",
+      "review": ""
+    },
+    {
+      "owner": "admin",
+      "model": "harbor-sign",
+      "branch": "night-replay",
+      "branchPath": "projects/harbor-sign/v2.0-edge/branches/night-replay.md",
+      "seq": 1,
+      "status": "TO_DESKTOP",
+      "archived": false,
+      "plan": "---\ntitle: 夜间分组回放方案\ndate: 2026-12-10\n---\n\n## 执行步骤\n加载量化模型。对直射灯、侧光、弱光各回放 20 张图，每组至少读对 18 张且 P95 不超过 20 ms。交回分组统计与误读编号。\n",
+      "report": "",
+      "review": ""
+    },
+    {
+      "owner": "admin",
+      "model": "buoy-video",
+      "branch": "fixed-gain",
+      "branchPath": "projects/buoy-video/v1.0-stability/branches/fixed-gain.md",
+      "seq": 1,
+      "status": "ARCHIVED",
+      "archived": true,
+      "plan": "---\ntitle: 固定增益方案\ndate: 2026-12-06\n---\n\n## 执行步骤\n用前 15 帧估计增益，整段冻结。计算 Buoy-300 中浮标白色区域的相邻帧平均亮度差。\n",
+      "report": "---\ntitle: 固定增益报告\ndate: 2026-12-06\nplan_hash: 5fe9838d1b32\n---\n\n## 回放记录（模拟）\n整段冻结增益，299 对相邻帧的平均亮度差为 3.2，逐帧补偿为 6.8。阴影段有 26 帧偏暗。\n",
+      "review": "---\ntitle: 固定增益分析\ndate: 2026-12-06\n---\n\n## 判断与下一步\n冻结增益可以抑制闪烁。需增加阴影触发条件，减少偏暗帧。\n"
+    },
+    {
+      "owner": "admin",
+      "model": "buoy-video",
+      "branch": "motion-gate",
+      "branchPath": "projects/buoy-video/v1.0-stability/branches/motion-gate.md",
+      "seq": 1,
+      "status": "DESKTOP_DONE",
+      "archived": false,
+      "plan": "---\ntitle: 运动门控方案\ndate: 2026-12-11\n---\n\n## 执行步骤\n浮标连续 5 帧进入阴影才更新增益。报告中列出触发帧号、偏暗帧数与平均亮度差。\n",
+      "report": "---\ntitle: 固定增益报告\ndate: 2026-12-06\nplan_hash: 5fe9838d1b32\n---\n\n## 回放记录（模拟）\n整段冻结增益，299 对相邻帧的平均亮度差为 3.2，逐帧补偿为 6.8。阴影段有 26 帧偏暗。\n",
       "review": ""
     }
   ]
