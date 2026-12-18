@@ -113,7 +113,11 @@ public class HandoffService {
         t.setTicket(ticket);
         t.setModel(model);
         t.setBranch(branch);
-        t.setBranchPath(str(body.get("branchPath")));
+        String branchPath = str(body.get("branchPath"));
+        if (branchPath.isEmpty() && body.get("branchRef") instanceof Map<?, ?> ref) {
+            branchPath = str(ref.get("path"));
+        }
+        t.setBranchPath(branchPath);
         t.setSeq(seq);
         t.setStatus("TO_DESKTOP");
         t.setUpdatedAt(Instant.now());
@@ -306,6 +310,7 @@ public class HandoffService {
 
     private Map<String, Object> detail(HandoffTicket t) {
         Map<String, Object> m = new LinkedHashMap<>(brief(t));
+        m.put("verify", verify(t));
         Map<String, Object> slots = new LinkedHashMap<>();
         slots.put("plan", slot(t.getPlan(), t.getPlanHash()));
         slots.put("report", slot(t.getReport(), t.getReport() == null ? "" : Texts.planHash(t.getReport())));
