@@ -82,6 +82,10 @@ backend/src/main/java/com/uie/manager/
 
 **密码**：BCrypt 哈希存储，不保存明文；会话用 `HttpSession`（Cookie `JSESSIONID`，12 小时）。
 
+**快捷改状态**：课题、版本列表卡片上的状态徽标是下拉选择框，点击即可直接切换；请求通过 `PATCH /api/projects...` 更新状态，服务端校验状态合法并同步更新正文 front matter 的 `status`，只读查看模式下仍显示静态徽标。
+
+**快捷改状态**：课题、版本列表卡片上的状态徽标是下拉选择框，点击即可直接切换；请求通过 `PATCH /api/projects...` 更新状态，服务端校验状态合法并同步更新正文 front matter 的 `status`，只读查看模式下仍显示静态徽标。
+
 ---
 
 ## 四、接口一览

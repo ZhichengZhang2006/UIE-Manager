@@ -1307,3 +1307,21 @@ body.viewing-as .empty-actions { display: none !important; }
 .admin-table tr:last-child td { border-bottom: 0; }
 .admin-ops { display: flex; flex-wrap: wrap; gap: 4px; }
 .btn.mini.danger { color: var(--danger); }
+
+/* ---------------------------- 列表内状态下拉 ---------------------------- */
+.status-picker {
+  position: relative; display: inline-flex; align-items: center;
+  padding: 1px 5px 1px 7px; line-height: 1.45; white-space: nowrap;
+}
+.status-picker::after {
+  content: "▾"; font-size: 8px; margin-left: -10px; pointer-events: none; opacity: .7;
+}
+.status-picker select {
+  appearance: none; -webkit-appearance: none;
+  border: 0; background: transparent; color: inherit; outline: none;
+  font: inherit; font-size: 11px; line-height: inherit;
+  padding: 0 12px 0 0; margin: 0; cursor: pointer; max-width: 76px;
+}
+.status-picker select option { color: var(--text); background: var(--surface); }
+.status-picker:focus-within { box-shadow: 0 0 0 2px var(--accent-soft); }
+.status-picker select:disabled { opacity: .55; cursor: wait; }

@@ -155,6 +155,36 @@ public final class FrontMatter {
         return s.isEmpty() ? List.of() : List.of(s);
     }
 
+    /** 只修改 front matter 中某个顶层字段，保留正文和其余字段；无 front matter 时原样返回。 */
+    public static String setTopLevel(String content, String key, String value) {
+        if (content == null || content.isEmpty()) return content == null ? "" : content;
+        boolean bom = content.startsWith("\uFEFF");
+        String src = bom ? content.substring(1) : content;
+        String nl = src.contains("\r\n") ? "\r\n" : "\n";
+        String norm = src.replace("\r\n", "\n");
+        if (!norm.startsWith("---\n")) return content;
+        int end = norm.indexOf("\n---", 4);
+        if (end < 0) return content;
+        String head = norm.substring(4, end);
+        String safe = value == null ? "" : value.replace("\n", " ").replace("\r", " ").trim();
+        String[] lines = head.split("\n", -1);
+        java.util.regex.Pattern keyPattern = java.util.regex.Pattern.compile("^" + java.util.regex.Pattern.quote(key) + "\\s*:.*$");
+        boolean replaced = false;
+        for (int i = 0; i < lines.length; i++) {
+            if (keyPattern.matcher(lines[i]).matches()) {
+                lines[i] = key + ": " + safe;
+                replaced = true;
+                break;
+            }
+        }
+        String newHead = String.join("\n", lines);
+        if (!replaced) newHead = newHead.isEmpty() ? key + ": " + safe : newHead + "\n" + key + ": " + safe;
+        String out = "---\n" + newHead + norm.substring(end);
+        if ("\r\n".equals(nl)) out = out.replace("\n", "\r\n");
+        if (bom) out = "\uFEFF" + out;
+        return out;
+    }
+
     /** 组装成 front matter 文本块（不含首尾 ---） */
     public static String render(Map<String, Object> meta) {
         StringBuilder sb = new StringBuilder();

@@ -25,6 +25,20 @@
       }
       return r.json();
     },
+    async patch(p, body) {
+      const r = await fetch(p, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      if (r.status === 401 && !p.startsWith('/api/auth/')) { onAuthLost(); const e = new Error('请先登录'); e.status = 401; throw e; }
+      if (!r.ok) {
+        let msg = r.statusText;
+        try { const j = await r.json(); msg = j.message || j.error || msg; } catch { /* ignore */ }
+        const err = new Error(msg); err.status = r.status; throw err;
+      }
+      return r.json();
+    },
     async del(p) {
       const r = await fetch(p, { method: 'DELETE' });
       if (r.status === 401 && !p.startsWith('/api/auth/')) { onAuthLost(); const e = new Error('请先登录'); e.status = 401; throw e; }
@@ -96,6 +110,48 @@
     if (!st) return '';
     const cls = STATUS_CLASS[st] || 'plain';
     return `<span class="badge ${cls}">${MD.esc(STATUS_LABEL[st] || st)}</span>`;
+  }
+
+  const STATUS_ORDER = ['active', 'planned', 'running', 'paused', 'done', 'failed', 'blocked', 'parked', 'archived'];
+
+  /** 课题/版本列表中的状态下拉：外观保持状态徽标，点击即可直接切换 */
+  function statusControl(kind, current, attrs) {
+    if (readOnly()) return statusBadge(current);
+    const cur = current || 'active';
+    const list = STATUS_ORDER.includes(cur) ? STATUS_ORDER : [cur].concat(STATUS_ORDER);
+    const cls = STATUS_CLASS[cur] || 'plain';
+    const opts = list.map((s) => `<option value="${MD.esc(s)}"${s === cur ? ' selected' : ''}>${MD.esc(STATUS_LABEL[s] || s)}</option>`).join('');
+    return `<span class="status-picker badge ${cls}" title="点击修改状态">
+      <select class="status-select" data-kind="${kind}" ${attrs || ''} data-current="${MD.esc(cur)}">${opts}</select>
+    </span>`;
+  }
+
+  async function changeStatus(sel) {
+    if (readOnly()) return toast('只读查看模式，不能修改状态', 'err');
+    const kind = sel.dataset.kind;
+    const status = sel.value;
+    if (status === (sel.dataset.current || '')) return;
+    const pSlug = sel.dataset.p || S.sel.project || '';
+    let url = '';
+    if (kind === 'project') url = '/api/projects/' + encodeURIComponent(sel.dataset.slug);
+    else if (kind === 'version') url = '/api/projects/' + encodeURIComponent(pSlug) + '/versions/' + encodeURIComponent(sel.dataset.slug);
+    else return;
+    sel.disabled = true;
+    try {
+      await API.patch(url, { status });
+      toast('状态已修改为：' + (STATUS_LABEL[status] || status), 'ok');
+      await loadTree();
+    } catch (e) {
+      toast('状态修改失败：' + e.message, 'err');
+      await loadTree();
+    }
+  }
+
+  function bindStatusSelects(root) {
+    root.querySelectorAll('.status-select').forEach((sel) => {
+      ['click', 'mousedown', 'contextmenu'].forEach((ev) => sel.addEventListener(ev, (e) => e.stopPropagation()));
+      sel.addEventListener('change', () => changeStatus(sel));
+    });
   }
 
   /* ------------------------------------------------------------ */
@@ -192,7 +248,7 @@
       item.innerHTML = `
         <div class="item-title">
           ${MD.esc(p.title)}
-          ${statusBadge(p.status)}
+          ${statusControl('project', p.status, `data-slug="${MD.esc(p.slug)}"`)}
           <svg class="ico go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
         </div>
         ${p.summary ? `<div class="item-sub">${MD.esc(MD.toPlain(p.summary, 70))}</div>` : ''}
@@ -205,6 +261,7 @@
       bindItemCtx(item, 'project', p);
       box.appendChild(item);
     });
+    bindStatusSelects(box);
     $('footProjects').textContent = `${ps.length} 个课题`;
   }
 
@@ -232,7 +289,7 @@
         <div class="item-title">
           <span class="muted" style="font-family:var(--mono);font-size:11px">${MD.esc(v.slug)}</span>
           ${MD.esc(v.title)}
-          ${statusBadge(v.status)}
+          ${statusControl('version', v.status, `data-p="${MD.esc(p.slug)}" data-slug="${MD.esc(v.slug)}"`)}
           <svg class="ico go" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
         </div>
         ${v.summary ? `<div class="item-sub">${MD.esc(MD.toPlain(v.summary, 64))}</div>` : ''}
@@ -244,6 +301,7 @@
       bindItemCtx(item, 'version', v);
       box.appendChild(item);
     });
+    bindStatusSelects(box);
     $('footVersions').textContent = `${p.versions.length} 个版本`;
   }
 

@@ -22,6 +22,9 @@ import java.util.*;
 @Service
 public class ExperimentService {
 
+    private static final Set<String> STATUS_VALUES = Set.of(
+            "active", "planned", "running", "paused", "done", "failed", "blocked", "parked", "archived");
+
     private final ProjectRepository projectRepo;
     private final ExperimentVersionRepository versionRepo;
     private final ExperimentBranchRepository branchRepo;
@@ -75,7 +78,12 @@ public class ExperimentService {
     @Transactional
     public Project updateProject(Long ownerId, String slug, Map<String, Object> patch) {
         Project p = getProject(ownerId, slug);
+        String status = patch != null && patch.containsKey("status") ? validateStatus(patch.get("status")) : null;
         applyScalars(patch, p::setTitle, p::setStatus, p::setSummary, p::setTags, p::setOrderNo);
+        if (status != null) {
+            p.setStatus(status);
+            p.setContent(FrontMatter.setTopLevel(p.getContent(), "status", status));
+        }
         p.setUpdatedAt(Instant.now());
         return projectRepo.save(p);
     }
@@ -140,7 +148,12 @@ public class ExperimentService {
     @Transactional
     public ExperimentVersion updateVersion(Long ownerId, String projectSlug, String versionSlug, Map<String, Object> patch) {
         ExperimentVersion v = getVersion(ownerId, projectSlug, versionSlug);
+        String status = patch != null && patch.containsKey("status") ? validateStatus(patch.get("status")) : null;
         applyScalars(patch, v::setTitle, v::setStatus, v::setSummary, v::setTags, v::setOrderNo);
+        if (status != null) {
+            v.setStatus(status);
+            v.setContent(FrontMatter.setTopLevel(v.getContent(), "status", status));
+        }
         v.setUpdatedAt(Instant.now());
         return versionRepo.save(v);
     }
@@ -286,6 +299,14 @@ public class ExperimentService {
         List<String> tg = FrontMatter.list(m, "tags");
         tags.accept(String.join(",", tg));
         order.accept(FrontMatter.intVal(m, "order", 999));
+    }
+
+    private static String validateStatus(Object raw) {
+        String status = str(raw).trim();
+        if (!STATUS_VALUES.contains(status)) {
+            throw ApiException.badRequest("不支持的状态: " + status);
+        }
+        return status;
     }
 
     private static String str(Object o) {

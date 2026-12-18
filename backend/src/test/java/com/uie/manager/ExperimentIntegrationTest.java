@@ -237,6 +237,26 @@ class ExperimentIntegrationTest {
     }
 
     @Test
+    @DisplayName("快速修改课题/版本状态会同步 front matter，并拒绝非法状态")
+    void updateStatusSyncsFrontMatter() {
+        seedTree();
+        experiments.updateProject(OWNER, "demo", Map.of("status", "paused"));
+        Project p = experiments.getProject(OWNER, "demo");
+        assertEquals("paused", p.getStatus());
+        assertTrue(p.getContent().contains("status: paused"));
+
+        experiments.updateVersion(OWNER, "demo", "v1", Map.of("status", "running"));
+        ExperimentVersion v = experiments.getVersion(OWNER, "demo", "v1");
+        assertEquals("running", v.getStatus());
+        assertTrue(v.getContent().contains("status: running"));
+
+        ApiException bad = assertThrows(ApiException.class,
+                () -> experiments.updateProject(OWNER, "demo", Map.of("status", "not-a-status")));
+        assertEquals(400, bad.getStatus());
+        assertEquals("paused", experiments.getProject(OWNER, "demo").getStatus());
+    }
+
+    @Test
     @DisplayName("非法路径被拒绝")
     void badPath() {
         seedTree();
